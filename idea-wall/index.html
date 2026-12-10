@@ -8,12 +8,21 @@
 <link rel="icon" href="data:,">
 <!-- 외부 CDN·폰트·이미지 없음 (오프라인 실행) -->
 <style>
-  :root{--ink:#1f1a17;--bg:#14110f;--accent:#ff7a1a;--paper:#fff6c7}
+  :root{--ink:#1f1a17;--bg:#14110f;--accent:#ff7a1a;--paper:#fff6c7;--camw:min(28vw,340px)}
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;background:var(--bg);color:#fff;overflow:hidden;
     font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
-  #video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);opacity:.55}
-  #shade{position:fixed;inset:0;background:linear-gradient(180deg,rgba(20,17,15,.55),rgba(20,17,15,.25) 45%,rgba(20,17,15,.75))}
+  body{background:radial-gradient(1200px 600px at 20% 0%,#3a2a1f,#14110f 60%)}
+  /* 화상회의처럼 오른쪽 아래 카메라 창 + 손 뼈대 */
+  #cam{position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom) + 12px);width:var(--camw);aspect-ratio:4/3;border-radius:14px;overflow:hidden;
+    background:#000;border:2px solid rgba(255,255,255,.25);box-shadow:0 10px 30px rgba(0,0,0,.5);z-index:6;display:none}
+  #cam.on{display:block}
+  #video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+  #bones{position:absolute;inset:0;width:100%;height:100%}
+  #camStat{position:absolute;left:6px;right:6px;bottom:6px;display:flex;gap:6px;align-items:center;justify-content:space-between;font-size:12px}
+  #camStat span{background:rgba(0,0,0,.6);padding:3px 8px;border-radius:999px;white-space:nowrap}
+  #engBtn{font:inherit;font-size:12px;color:#fff;background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:3px 9px}
+  #shade{display:none}
 
   /* 상단 바 */
   #top{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;z-index:5}
@@ -41,7 +50,7 @@
   #trash.hot{border-color:#ff5d6c;background:rgba(255,93,108,.25)}
 
   /* 입력 영역 */
-  #dock{position:fixed;left:0;right:0;bottom:0;height:44%;padding:10px 16px calc(env(safe-area-inset-bottom) + 12px);display:flex;flex-direction:column;gap:10px;z-index:4}
+  #dock{position:fixed;left:0;right:calc(var(--camw) + 28px);bottom:0;height:44%;padding:10px 16px calc(env(safe-area-inset-bottom) + 12px);display:flex;flex-direction:column;gap:10px;z-index:4}
   #inrow{display:flex;gap:8px;align-items:stretch}
   #txt{flex:1;min-width:0;font:inherit;font-size:clamp(18px,2.2vw,28px);font-weight:700;color:var(--ink);background:var(--paper);border:0;border-radius:12px;padding:10px 14px;-webkit-user-select:text;user-select:text}
   #pad{flex:1;display:grid;grid-template-columns:repeat(7,1fr);gap:8px;min-height:0}
@@ -78,26 +87,38 @@
   #start p{color:#d9c7b8;line-height:1.7;margin:0 0 20px}
   #start .btn{display:block;margin:10px auto 0;width:min(320px,86vw);font-size:18px;padding:15px}
   #startMsg{margin-top:14px;color:#ffd166;white-space:pre-line;min-height:1.4em}
+  /* 세로 화면(폰·세로 아이패드): 카메라 창은 오른쪽 위 작게, 입력 영역은 전체 폭 */
+  @media (orientation:portrait){
+    :root{--camw:min(34vw,240px)}
+    #cam{top:calc(env(safe-area-inset-top) + 64px);bottom:auto;aspect-ratio:3/4}
+    #dock{right:0}
+    #wall{right:calc(var(--camw) + 20px)}
+  }
   @media (max-width:700px){
     #top h1{font-size:17px} #top .cnt{display:none} #top .btn{font-size:13px;padding:8px 10px;min-height:38px}
     #wall{top:58px;height:calc(50% - 58px)} #dock{height:50%;padding:8px}
     .card{width:30vw;padding:8px 8px 22px;font-size:12px}
     #pad{gap:5px} .k{border-radius:10px}
     #inrow .btn{font-size:13px;padding:8px 9px}
+    #inrow{flex-wrap:wrap} #txt{flex:1 1 100%;font-size:17px;padding:8px 12px}
+    .lb{display:none}
+    #top{gap:6px;padding-left:10px;padding-right:10px} #top h1{font-size:16px}
+    #camStat{font-size:10px} #camStat span{padding:2px 6px} #engBtn{font-size:10px;padding:2px 6px}
+    .k{font-size:22px}
   }
 </style>
 </head>
 <body>
-<video id="video" playsinline muted autoplay></video>
-<div id="shade"></div>
+<div id="cam"><video id="video" playsinline muted autoplay></video><canvas id="bones"></canvas>
+  <div id="camStat"><span id="statTxt">준비 중</span><button id="engBtn">엔진 전환</button></div></div>
 
 <div id="top">
   <h1>💡 Copilot 아이디어 월</h1>
   <span class="cnt" id="cnt"></span>
   <span class="sp"></span>
-  <button class="btn" data-hk id="toCopilot">🤖 Copilot에 보내기</button>
-  <button class="btn" data-hk id="fromCopilot">📥 정리 결과 붙이기</button>
-  <button class="btn" id="csvBtn">💾 CSV</button>
+  <button class="btn" data-hk id="toCopilot">🤖<span class="lb"> Copilot에 보내기</span></button>
+  <button class="btn" data-hk id="fromCopilot">📥<span class="lb"> 정리 결과 붙이기</span></button>
+  <button class="btn" id="csvBtn">💾<span class="lb"> CSV</span></button>
 </div>
 
 <div id="wall"><div id="trash">🗑 여기에 놓으면 삭제</div></div>
@@ -106,9 +127,9 @@
   <div id="inrow">
     <input id="txt" maxlength="60" placeholder="M365 Copilot을 이렇게 쓰고 싶어요…" autocomplete="off">
     <button class="btn pri" data-hk id="postBtn">📌 붙이기</button>
-    <button class="btn" data-hk id="micBtn">🎤 말하기</button>
-    <button class="btn" data-hk id="snapBtn">📷 포스트잇 찍기</button>
-    <button class="btn on" data-hk id="padBtn">✋ 공중 키패드</button>
+    <button class="btn" data-hk id="micBtn">🎤<span class="lb"> 말하기</span></button>
+    <button class="btn" data-hk id="snapBtn">📷<span class="lb"> 포스트잇 찍기</span></button>
+    <button class="btn on" data-hk id="padBtn">✋<span class="lb"> 공중 키패드</span></button>
   </div>
   <div id="pad"></div>
 </div>
