@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>AR 포토카드</title>
+<meta name="claude:search" content="손동작에 반응하는 3D 캐릭터 코코와 함께 찍는 AR 포토카드 체험. 손바닥을 펴면 코코가 올라타고, 콕 찌르면 간지러워하고, 브이를 하면 이름과 AI 칭호가 들어간 포토카드나 3초 움짤을 만든다. 손 하트 폭죽, 공중 사인, 배경 바꾸기 포함. 행사 부스용 증강현실 포토존.">
+<link rel="icon" href="data:,">
+<!-- 외부 CDN·폰트·이미지 없음 (오프라인 실행) -->
+<style>
+  html,body{margin:0;height:100%;background:#120c08;color:#fff;overflow:hidden;
+    font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+  #video,#comp,#ink,#gl,#hud{position:fixed;inset:0;width:100%;height:100%}
+  #video{object-fit:cover}
+  #gesture{position:fixed;top:calc(env(safe-area-inset-top) + 14px);left:50%;transform:translateX(-50%);
+    background:rgba(0,0,0,.55);padding:10px 20px;border-radius:999px;font-size:18px;font-weight:700;white-space:nowrap;transition:background .2s}
+  #gesture.ev{background:#ff7a1a;color:#2a1205}
+  #stat{position:fixed;top:calc(env(safe-area-inset-top) + 62px);left:50%;transform:translateX(-50%);font-size:12px;color:#e8d9cc;background:rgba(0,0,0,.4);padding:4px 10px;border-radius:999px}
+  #guide{position:fixed;left:14px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px}
+  #guide div{background:rgba(0,0,0,.5);border-radius:12px;padding:8px 12px;font-size:14px;line-height:1.3}
+  #guide b{display:block;font-size:15px}
+  @media (max-width:600px){
+    #guide{display:none}
+    #bar{gap:6px;padding:0 10px}
+    #bar button{font-size:14px;padding:8px 11px;min-height:42px;border-radius:12px}
+    #nameIn{order:-1;width:100%;min-height:42px;padding:9px 12px}
+    #boneBtn{display:none}
+    #clearBtn{display:none}#clearBtn.show{display:inline-block}
+    #gesture{font-size:16px;padding:8px 16px}
+  }
+  #bar{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 16px);display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  #bar button{font:inherit;font-size:16px;color:#fff;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.35);border-radius:14px;padding:12px 16px;min-height:48px}
+  #bar #shotBtn{background:#ff7a1a;color:#2a1205;border:0;font-weight:800}
+  #bar button.on{background:#ffd166;color:#3a2600;border-color:#ffd166}
+  #bar button:disabled{opacity:.5}
+  #nameIn{font:inherit;font-size:16px;color:#fff;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.35);border-radius:14px;padding:12px 14px;min-height:48px;width:200px;box-sizing:border-box}
+  #nameIn::placeholder{color:#d8c6b8}
+  #rec{position:fixed;top:calc(env(safe-area-inset-top) + 14px);right:16px;background:#e11d48;color:#fff;font-weight:800;padding:8px 14px;border-radius:999px;display:none}
+  #rec.on{display:block;animation:blink 1s infinite}
+  @keyframes blink{50%{opacity:.55}}
+  #cardVid{max-height:72vh;max-width:88vw;border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+  #bubble{position:fixed;left:0;top:0;background:#fff;color:#3a2010;font-weight:800;font-size:18px;padding:10px 14px;border-radius:16px;
+    white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .15s;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+  #bubble.on{opacity:1}
+  #bubble::after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-9px;border:9px solid transparent;border-bottom:0;border-top-color:#fff}
+  #count{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%) scale(.6);font-size:180px;font-weight:900;color:#fff;
+    text-shadow:0 8px 30px rgba(0,0,0,.5);opacity:0;pointer-events:none}
+  #count.on{animation:pop .85s ease-out}
+  @keyframes pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}25%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-50%) scale(1)}}
+  #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
+  #flash.on{animation:fl .5s ease-out}
+  @keyframes fl{0%{opacity:.95}100%{opacity:0}}
+  #result{position:fixed;inset:0;background:rgba(18,12,8,.86);display:none;place-items:center;z-index:5;padding:20px}
+  #result.on{display:grid}
+  #result .box{display:flex;flex-direction:column;align-items:center;gap:14px}
+  #cardImg{max-height:72vh;max-width:88vw;border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+  #result .btns{display:flex;gap:10px}
+  #result a,#result button{font:inherit;font-size:17px;font-weight:700;padding:13px 22px;border-radius:14px;border:0;text-decoration:none}
+  #saveBtn{background:#ff7a1a;color:#2a1205}
+  #closeBtn{background:#2e2520;color:#fff}
+  #result p{margin:0;color:#d8c6b8;font-size:13px}
+  #start{position:fixed;inset:0;background:#1a120c;display:grid;place-items:center;text-align:center;padding:24px;z-index:9}
+  #start h1{font-size:30px;margin:6px 0 10px}
+  #start p{color:#d8c6b8;line-height:1.7;margin:0 0 22px}
+  #startBtn,#clipStart{display:block;margin:10px auto 0;width:min(320px,86vw);font:inherit;font-size:19px;font-weight:800;padding:16px 34px;border:0;border-radius:16px;background:#ff7a1a;color:#2a1205}
+  #clipStart.alt{background:#2e2520;color:#fff;font-weight:700}
+  #start .hint{font-size:13px;margin:14px 0 0;color:#b9a594}
+  #startMsg{margin-top:16px;color:#ffd166;white-space:pre-line;min-height:1.4em}
+  .mascot{width:110px;height:100px;margin:0 auto;position:relative}
+  .mascot i{position:absolute;inset:8px 5px 0;background:#ff8a3d;border-radius:50%/55%}
+  .mascot b{position:absolute;width:12px;height:12px;background:#1d1d24;border-radius:50%;top:42px}
+  .mascot s{position:absolute;width:16px;height:9px;background:#ff6f91;border-radius:50%;top:58px;opacity:.85}
+</style>
+</head>
+<body>
+<video id="video" playsinline muted autoplay></video>
+<canvas id="comp" style="display:none"></canvas>
+<canvas id="ink"></canvas>
+<canvas id="gl"></canvas>
+<canvas id="hud"></canvas>
+<div id="bubble"></div>
+<div id="count"></div>
+<div id="flash"></div>
+<div id="rec">● REC 3</div>
+
+<div id="ui" style="display:none">
+  <div id="gesture">손을 보여주세요 ✋</div>
+  <div id="stat"></div>
+  <div id="guide">
+    <div><b>✋ 손바닥</b>코코가 올라타요</div>
+    <div><b>☝️ 콕 찌르기</b>간지러워해요</div>
+    <div><b>✊ 주먹</b>댄스 타임</div>
+    <div><b>✌️ 브이</b>3초 후 찰칵</div>
+    <div><b>🫶 손 하트</b>두 손으로 하트!</div>
+  </div>
+  <div id="bar">
+    <button id="shotBtn">📸 찍기</button>
+    <button id="modeBtn">📷 사진</button>
+    <button id="bgBtn" disabled>🌌 배경: 원본</button>
+    <button id="inkBtn">✍️ 사인</button>
+    <button id="clearBtn">지우기</button>
+    <input id="nameIn" maxlength="12" placeholder="이름 (카드에 들어가요)" autocomplete="off">
+    <button id="flipBtn">카메라 전환</button>
+    <button id="boneBtn">뼈대 숨기기</button>
+  </div>
+</div>
+
+<div id="result">
+  <div class="box">
+    <img id="cardImg" alt="포토카드">
+    <video id="cardVid" loop muted playsinline style="display:none"></video>
+    <div class="btns"><a id="saveBtn" href="#">저장하기</a><button id="closeBtn">다시 찍기</button></div>
+    <p>20초 뒤 자동으로 닫혀요 · 폰에서는 길게 눌러 저장</p>
+  </div>
+</div>
+
+<div id="start">
+  <div>
+    <div class="mascot"><i></i><b style="left:36px"></b><b style="left:62px"></b><s style="left:22px"></s><s style="left:72px"></s></div>
+    <h1>AR 포토카드</h1>
+    <p>카메라 앞에서 손동작을 하면 캐릭터 <b>코코</b>가 반응해요.<br>
+       ✋ 손바닥 → 올라타기 · ☝️ 콕 → 간지럼 · ✊ 주먹 → 댄스 · 🫶 손 하트 → 폭죽<br>
+       ✌️ 브이를 하면 3초 뒤 포토카드(사진 또는 3초 움짤)가 만들어져요.<br>
+       ✍️ 사인 모드에서는 검지로 허공에 쓴 글씨가 카드에 들어가요.</p>
+    <button id="startBtn">실시간 카메라로 시작</button>
+    <button id="clipStart" class="alt">📹 영상 찍어서 시작</button>
+    <input id="clipIn" type="file" accept="video/*" capture="user" hidden>
+    <p class="hint">Claude 앱 안처럼 실시간 카메라가 막힌 곳에서는 ‘영상 찍어서 시작’을 눌러<br>5~10초 동안 손바닥·브이·주먹·손 하트를 해 보세요. 코코는 화면을 눌러도 간지러워해요.</p>
+    <div id="startMsg"></div>
+  </div>
+</div>
+<script src="./app.bundle.js"></script>
+</body>
+</html>
