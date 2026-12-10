@@ -50,25 +50,37 @@
   .card .lk{color:#e11d48;font-weight:800}
   .card.hl{outline:4px solid #59b8ff;outline-offset:3px}
   .grp{position:absolute;top:0;transform:translateX(-50%);background:rgba(0,0,0,.6);color:#fff;font-weight:800;font-size:clamp(13px,1.3vw,17px);padding:6px 12px;border-radius:999px;white-space:nowrap;transition:left .8s}
-  #trash{position:absolute;right:12px;bottom:4px;width:84px;height:64px;border:2px dashed rgba(255,255,255,.35);border-radius:14px;display:grid;place-items:center;font-size:13px;color:#f3d9c4}
-  #trash.hot{border-color:#ff5d6c;background:rgba(255,93,108,.25)}
+  .card.menu{z-index:15;outline:3px solid #ff7a1a;outline-offset:3px}
+  .cmenu{display:flex;gap:6px;margin-top:8px}
+  .cm{flex:1;font:inherit;font-size:14px;font-weight:800;border:0;border-radius:8px;padding:9px 6px;min-height:40px;background:#ffe1ea;color:#9f1239;cursor:pointer}
+  .cm.del{background:#e11d48;color:#fff}
 
+  /* 평소: 아래에 '포스트잇 추가' 버튼만, 누르면 키패드가 올라옴 */
+  #addBar{position:fixed;left:0;right:calc(var(--camw) + 28px);bottom:calc(env(safe-area-inset-bottom) + 16px);display:flex;gap:12px;justify-content:center;z-index:4}
+  .btn.big{font-size:clamp(18px,2.2vw,26px);padding:16px 28px;min-height:64px;border-radius:16px}
+  body:not(.writing) #dock{display:none}
+  body.writing #addBar{display:none}
+  body:not(.writing) #wall{height:calc(100% - 64px - 110px)}
+  #dock{animation:slideup .25s ease-out}
+  @keyframes slideup{from{transform:translateY(40px);opacity:0}}
   /* 입력 영역 */
   #dock{position:fixed;left:0;right:calc(var(--camw) + 28px);bottom:0;height:44%;padding:10px 16px calc(env(safe-area-inset-bottom) + 12px);display:flex;flex-direction:column;gap:10px;z-index:4}
   #inrow{display:flex;gap:8px;align-items:stretch}
   #txt{flex:1;min-width:0;font:inherit;font-size:clamp(18px,2.2vw,28px);font-weight:700;color:var(--ink);background:var(--paper);border:0;border-radius:12px;padding:10px 14px;-webkit-user-select:text;user-select:text}
-  #pad{flex:1;display:grid;grid-template-columns:repeat(7,1fr);gap:8px;min-height:0}
+  #pad{flex:1;display:grid;grid-template-columns:repeat(20,1fr);grid-template-rows:repeat(4,1fr);gap:6px;min-height:0}
   #pad.off{display:none}
-  .k{font:inherit;font-size:clamp(20px,3vw,40px);font-weight:800;color:#fff;background:rgba(40,32,28,.82);border:2px solid rgba(255,255,255,.22);border-radius:14px;cursor:pointer;min-height:0;transition:transform .08s,background .1s}
+  .k{font:inherit;font-size:clamp(16px,2.3vw,32px);font-weight:800;color:#fff;background:rgba(40,32,28,.82);border:2px solid rgba(255,255,255,.22);border-radius:14px;cursor:pointer;min-height:0;transition:transform .08s,background .1s}
   .k.v{background:rgba(89,184,255,.35)}
-  .k.f{font-size:clamp(15px,1.8vw,24px);background:rgba(255,255,255,.12)}
+  .k.f{font-size:clamp(13px,1.6vw,22px);background:rgba(255,255,255,.12)}
+  .k.f.on{background:#ffd166;color:#3a2600}
   .k.go{background:var(--accent);color:#2a1205}
   .hov{outline:4px solid #ffd166;outline-offset:-2px}
   .press{transform:scale(.92);background:#ffd166 !important;color:#3a2600 !important}
 
   /* 손 커서 */
   .cur{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border:4px solid #fff;border-radius:50%;pointer-events:none;z-index:50;display:none;box-shadow:0 0 0 2px rgba(0,0,0,.35)}
-  .cur.pinch{background:#ffd166;border-color:#ffd166;transform:scale(.75)}
+  .cur{background:conic-gradient(#ffd166 calc(var(--p,0) * 360deg), transparent 0);width:38px;height:38px;margin:-19px 0 0 -19px}
+  .cur.pinch{background:#ffd166;border-color:#ffd166}
 
   /* 알림·모달·촬영 */
   #toast{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);background:rgba(0,0,0,.8);padding:14px 22px;border-radius:14px;font-size:20px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60;text-align:center}
@@ -97,6 +109,7 @@
     #cam{top:calc(env(safe-area-inset-top) + 64px);bottom:auto;aspect-ratio:3/4}
     #dock{right:0}
     #wall{right:calc(var(--camw) + 20px)}
+    #addBar{right:0}
   }
   @media (max-width:700px){
     #top h1{font-size:17px} #top .cnt{display:none} #top .btn{font-size:13px;padding:8px 10px;min-height:38px}
@@ -108,7 +121,7 @@
     .lb{display:none}
     #top{gap:6px;padding-left:10px;padding-right:10px} #top h1{font-size:16px}
     #camStat{font-size:10px} #camStat span{padding:2px 6px} #engBtn{font-size:10px;padding:2px 6px}
-    .k{font-size:22px}
+    .k{font-size:17px;border-radius:8px} #pad{gap:3px}
   }
 </style>
 </head>
@@ -126,15 +139,19 @@
   <button class="btn" id="csvBtn">💾<span class="lb"> CSV</span></button>
 </div>
 
-<div id="wall"><div id="trash">🗑 여기에 놓으면 삭제</div></div>
+<div id="wall"></div>
 
+<div id="addBar">
+  <button class="btn pri big" data-hk id="addBtn">＋ 포스트잇 추가</button>
+  <button class="btn big" data-hk id="snapBtn2">📷 찍어서 추가</button>
+</div>
 <div id="dock">
   <div id="inrow">
     <input id="txt" maxlength="60" placeholder="M365 Copilot을 이렇게 쓰고 싶어요…" autocomplete="off">
     <button class="btn pri" data-hk id="postBtn">📌 붙이기</button>
     <button class="btn" data-hk id="micBtn">🎤<span class="lb"> 말하기</span></button>
     <button class="btn" data-hk id="snapBtn">📷<span class="lb"> 포스트잇 찍기</span></button>
-    <button class="btn on" data-hk id="padBtn">✋<span class="lb"> 공중 키패드</span></button>
+    <button class="btn" data-hk id="closeDock">✕<span class="lb"> 닫기</span></button>
   </div>
   <div id="pad"></div>
 </div>
@@ -160,8 +177,9 @@
   <div style="font-size:64px">💡✋</div>
   <h2>Copilot 아이디어 월</h2>
   <p>“M365 Copilot을 이렇게 쓰고 싶다”를 붙여 주세요.<br>
-     ✋ 엄지-검지를 붙이면(핀치) 키를 누르고, 카드를 잡아 옮겨요.<br>
-     🫶 두 손 하트를 카드 위에 만들면 공감 +1 · 📷 실물 포스트잇도 찍어서 붙일 수 있어요.</p>
+     ＋ 포스트잇 추가를 누르면 노트북과 같은 두벌식 키보드가 떠요 (Shift로 ㄲ·ㄸ·ㅃ·ㅆ·ㅉ·ㅒ·ㅖ).<br>
+     ✋ 키 위에 손을 0.8초 올려 두거나 엄지-검지를 붙이면(핀치) 눌려요. 카드는 핀치로 잡아 옮겨요.<br>
+     🫶 두 손 하트를 카드 위에 만들면 공감 +1 · 카드를 세 번 탭하면 공감·삭제 버튼 · 📷 실물 포스트잇도 찍어서 붙일 수 있어요.</p>
   <button class="btn pri" id="startBtn">카메라 켜고 시작</button>
   <button class="btn" id="noCamBtn">카메라 없이 (마우스·터치)</button>
   <div id="startMsg"></div>
