@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Copilot 아이디어 월</title>
+<meta name="claude:search" content="카메라 손 인식으로 조작하는 디지털 포스트잇 아이디어 월. 공중에 띄운 한글 키패드를 손가락 핀치로 눌러 아이디어를 쓰고, 손으로 포스트잇 카드를 잡아 옮기고, 두 손 하트로 공감한다. 실물 포스트잇을 카메라로 찍어 붙이고, 모인 아이디어를 Copilot에 보내 그룹으로 정리한다. 행사용 브레인스토밍 보드.">
+<link rel="icon" href="data:,">
+<!-- 외부 CDN·폰트·이미지 없음 (오프라인 실행) -->
+<style>
+  :root{--ink:#1f1a17;--bg:#14110f;--accent:#ff7a1a;--paper:#fff6c7}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:#fff;overflow:hidden;
+    font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+  #video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);opacity:.55}
+  #shade{position:fixed;inset:0;background:linear-gradient(180deg,rgba(20,17,15,.55),rgba(20,17,15,.25) 45%,rgba(20,17,15,.75))}
+
+  /* 상단 바 */
+  #top{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;z-index:5}
+  #top h1{margin:0;font-size:22px;font-weight:800;white-space:nowrap}
+  #top .cnt{font-size:14px;color:#f3d9c4;white-space:nowrap}
+  #top .sp{flex:1}
+  .btn{font:inherit;font-size:15px;color:#fff;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.3);border-radius:12px;padding:10px 14px;min-height:44px;cursor:pointer;white-space:nowrap}
+  .btn.pri{background:var(--accent);border:0;color:#2a1205;font-weight:800}
+  .btn.on{background:#ffd166;color:#3a2600;border-color:#ffd166}
+
+  /* 아이디어 월 */
+  #wall{position:fixed;left:0;right:0;top:64px;height:calc(56% - 64px)}
+  .card{position:absolute;width:min(190px,22vw);min-height:92px;padding:12px 12px 26px;border-radius:6px;background:var(--paper);color:var(--ink);
+    font-size:clamp(13px,1.35vw,17px);line-height:1.35;box-shadow:0 8px 20px rgba(0,0,0,.35);transform:translate(-50%,-50%) scale(var(--s,1)) rotate(var(--r,0deg));
+    transition:left .8s cubic-bezier(.2,.8,.2,1),top .8s cubic-bezier(.2,.8,.2,1),transform .2s;word-break:keep-all;overflow-wrap:anywhere}
+  .card.grab{transition:transform .15s;transform:translate(-50%,-50%) scale(calc(var(--s,1) * 1.1)) rotate(0deg);z-index:20;box-shadow:0 18px 40px rgba(0,0,0,.5)}
+  .card.new{animation:drop .6s ease-out}
+  @keyframes drop{0%{transform:translate(-50%,-160%) scale(.6) rotate(-12deg);opacity:0}70%{transform:translate(-50%,-45%) scale(1.05)}}
+  .card img{display:block;width:100%;border-radius:4px;margin-bottom:6px}
+  .card .meta{position:absolute;left:10px;right:10px;bottom:6px;display:flex;justify-content:space-between;font-size:12px;color:rgba(31,26,23,.6)}
+  .card .lk{color:#e11d48;font-weight:800}
+  .card.hl{outline:4px solid #59b8ff;outline-offset:3px}
+  .grp{position:absolute;top:0;transform:translateX(-50%);background:rgba(0,0,0,.6);color:#fff;font-weight:800;font-size:clamp(13px,1.3vw,17px);padding:6px 12px;border-radius:999px;white-space:nowrap;transition:left .8s}
+  #trash{position:absolute;right:12px;bottom:4px;width:84px;height:64px;border:2px dashed rgba(255,255,255,.35);border-radius:14px;display:grid;place-items:center;font-size:13px;color:#f3d9c4}
+  #trash.hot{border-color:#ff5d6c;background:rgba(255,93,108,.25)}
+
+  /* 입력 영역 */
+  #dock{position:fixed;left:0;right:0;bottom:0;height:44%;padding:10px 16px calc(env(safe-area-inset-bottom) + 12px);display:flex;flex-direction:column;gap:10px;z-index:4}
+  #inrow{display:flex;gap:8px;align-items:stretch}
+  #txt{flex:1;min-width:0;font:inherit;font-size:clamp(18px,2.2vw,28px);font-weight:700;color:var(--ink);background:var(--paper);border:0;border-radius:12px;padding:10px 14px;-webkit-user-select:text;user-select:text}
+  #pad{flex:1;display:grid;grid-template-columns:repeat(7,1fr);gap:8px;min-height:0}
+  #pad.off{display:none}
+  .k{font:inherit;font-size:clamp(20px,3vw,40px);font-weight:800;color:#fff;background:rgba(40,32,28,.82);border:2px solid rgba(255,255,255,.22);border-radius:14px;cursor:pointer;min-height:0;transition:transform .08s,background .1s}
+  .k.v{background:rgba(89,184,255,.35)}
+  .k.f{font-size:clamp(15px,1.8vw,24px);background:rgba(255,255,255,.12)}
+  .k.go{background:var(--accent);color:#2a1205}
+  .hov{outline:4px solid #ffd166;outline-offset:-2px}
+  .press{transform:scale(.92);background:#ffd166 !important;color:#3a2600 !important}
+
+  /* 손 커서 */
+  .cur{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border:4px solid #fff;border-radius:50%;pointer-events:none;z-index:50;display:none;box-shadow:0 0 0 2px rgba(0,0,0,.35)}
+  .cur.pinch{background:#ffd166;border-color:#ffd166;transform:scale(.75)}
+
+  /* 알림·모달·촬영 */
+  #toast{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);background:rgba(0,0,0,.8);padding:14px 22px;border-radius:14px;font-size:20px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60;text-align:center}
+  #toast.on{opacity:1}
+  #guide{position:fixed;left:50%;top:40%;width:min(40vh,60vw);aspect-ratio:1;transform:translate(-50%,-50%);border:5px dashed #ffd166;border-radius:16px;display:none;z-index:30;place-items:center;font-size:90px;font-weight:900;text-shadow:0 4px 20px rgba(0,0,0,.6)}
+  #guide.on{display:grid}
+  #guide small{position:absolute;bottom:-44px;font-size:16px;font-weight:700;white-space:nowrap}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;place-items:center;z-index:70;padding:16px}
+  .modal.on{display:grid}
+  .modal .box{background:#231d19;border-radius:16px;padding:18px;width:min(720px,94vw);display:flex;flex-direction:column;gap:10px}
+  .modal h2{margin:0;font-size:19px}
+  .modal p{margin:0;color:#d9c7b8;font-size:14px;line-height:1.5}
+  .modal textarea{width:100%;height:min(46vh,360px);font:inherit;font-size:14px;color:#1f1a17;background:#fffdf6;border:0;border-radius:10px;padding:12px;-webkit-user-select:text;user-select:text}
+  .modal .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+  .heart{position:fixed;font-size:34px;pointer-events:none;z-index:40;animation:up 1.2s ease-out forwards}
+  @keyframes up{to{transform:translateY(-140px) scale(1.4);opacity:0}}
+
+  #start{position:fixed;inset:0;background:#1a1512;display:grid;place-items:center;text-align:center;padding:24px;z-index:90}
+  #start h2{font-size:30px;margin:0 0 10px}
+  #start p{color:#d9c7b8;line-height:1.7;margin:0 0 20px}
+  #start .btn{display:block;margin:10px auto 0;width:min(320px,86vw);font-size:18px;padding:15px}
+  #startMsg{margin-top:14px;color:#ffd166;white-space:pre-line;min-height:1.4em}
+  @media (max-width:700px){
+    #top h1{font-size:17px} #top .cnt{display:none} #top .btn{font-size:13px;padding:8px 10px;min-height:38px}
+    #wall{top:58px;height:calc(50% - 58px)} #dock{height:50%;padding:8px}
+    .card{width:30vw;padding:8px 8px 22px;font-size:12px}
+    #pad{gap:5px} .k{border-radius:10px}
+    #inrow .btn{font-size:13px;padding:8px 9px}
+  }
+</style>
+</head>
+<body>
+<video id="video" playsinline muted autoplay></video>
+<div id="shade"></div>
+
+<div id="top">
+  <h1>💡 Copilot 아이디어 월</h1>
+  <span class="cnt" id="cnt"></span>
+  <span class="sp"></span>
+  <button class="btn" data-hk id="toCopilot">🤖 Copilot에 보내기</button>
+  <button class="btn" data-hk id="fromCopilot">📥 정리 결과 붙이기</button>
+  <button class="btn" id="csvBtn">💾 CSV</button>
+</div>
+
+<div id="wall"><div id="trash">🗑 여기에 놓으면 삭제</div></div>
+
+<div id="dock">
+  <div id="inrow">
+    <input id="txt" maxlength="60" placeholder="M365 Copilot을 이렇게 쓰고 싶어요…" autocomplete="off">
+    <button class="btn pri" data-hk id="postBtn">📌 붙이기</button>
+    <button class="btn" data-hk id="micBtn">🎤 말하기</button>
+    <button class="btn" data-hk id="snapBtn">📷 포스트잇 찍기</button>
+    <button class="btn on" data-hk id="padBtn">✋ 공중 키패드</button>
+  </div>
+  <div id="pad"></div>
+</div>
+
+<div class="cur" id="c0"></div><div class="cur" id="c1"></div><div class="cur" id="c2"></div><div class="cur" id="c3"></div>
+<div id="guide"><span id="gnum"></span><small>포스트잇을 네모 안에 보여주세요</small></div>
+<div id="toast"></div>
+
+<div class="modal" id="mOut"><div class="box">
+  <h2>🤖 Copilot에 보내기</h2>
+  <p>아래 내용을 복사해서 M365 Copilot 채팅에 붙여 넣으세요. Copilot이 답한 내용을 그대로 복사해 와서 <b>📥 정리 결과 붙이기</b>에 넣으면 카드가 그룹별로 모입니다.</p>
+  <textarea id="outTxt" readonly></textarea>
+  <div class="row"><button class="btn" id="mOutClose">닫기</button><button class="btn pri" id="copyBtn">📋 복사</button></div>
+</div></div>
+<div class="modal" id="mIn"><div class="box">
+  <h2>📥 Copilot 정리 결과 붙이기</h2>
+  <p>Copilot 답변을 그대로 붙여 넣으세요. "그룹이름: 1, 4, 7" 형식의 줄을 읽어서 카드를 모읍니다.</p>
+  <textarea id="inTxt" placeholder="회의·메일 요약: 1, 3, 5&#10;보고서·문서 작성: 2, 4&#10;데이터 분석: 6, 7"></textarea>
+  <div class="row"><button class="btn" id="ungroup">그룹 해제</button><button class="btn" id="mInClose">닫기</button><button class="btn pri" id="applyBtn">✨ 정리하기</button></div>
+</div></div>
+
+<div id="start"><div>
+  <div style="font-size:64px">💡✋</div>
+  <h2>Copilot 아이디어 월</h2>
+  <p>“M365 Copilot을 이렇게 쓰고 싶다”를 붙여 주세요.<br>
+     ✋ 엄지-검지를 붙이면(핀치) 키를 누르고, 카드를 잡아 옮겨요.<br>
+     🫶 두 손 하트를 카드 위에 만들면 공감 +1 · 📷 실물 포스트잇도 찍어서 붙일 수 있어요.</p>
+  <button class="btn pri" id="startBtn">카메라 켜고 시작</button>
+  <button class="btn" id="noCamBtn">카메라 없이 (마우스·터치)</button>
+  <div id="startMsg"></div>
+</div></div>
+<script src="./app.bundle.js"></script>
+</body>
+</html>
