@@ -23,6 +23,10 @@
   #camStat span{background:rgba(0,0,0,.6);padding:3px 8px;border-radius:999px;white-space:nowrap}
   #engBtn{font:inherit;font-size:12px;color:#fff;background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:3px 9px}
   #shade{display:none}
+  #camTop{position:absolute;top:6px;right:6px;display:flex;gap:6px}
+  #camTop button{font:inherit;font-size:13px;color:#fff;background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:5px 10px;min-height:32px}
+  #cam.big{--camw:min(46vw,620px)}
+  #cam{transition:width .25s}
 
   /* 상단 바 */
   #top{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;z-index:5}
@@ -110,6 +114,7 @@
 </head>
 <body>
 <div id="cam"><video id="video" playsinline muted autoplay></video><canvas id="bones"></canvas>
+  <div id="camTop"><button id="flipBtn" title="앞/뒤 카메라">🔄 카메라</button><button id="sizeBtn" title="창 크기">⤢</button></div>
   <div id="camStat"><span id="statTxt">준비 중</span><button id="engBtn">엔진 전환</button></div></div>
 
 <div id="top">
