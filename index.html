@@ -19,8 +19,30 @@
   #guide{position:fixed;left:14px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px}
   #guide div{background:rgba(0,0,0,.5);border-radius:12px;padding:8px 12px;font-size:14px;line-height:1.3}
   #guide b{display:block;font-size:15px}
+  #infoBtn{position:fixed;z-index:11;left:calc(env(safe-area-inset-left) + 14px);top:calc(env(safe-area-inset-top) + 14px);
+    width:44px;height:44px;border:1px solid rgba(255,255,255,.55);border-radius:50%;background:rgba(0,0,0,.68);
+    color:#fff;font:700 23px/1 Georgia,serif;box-shadow:0 4px 16px rgba(0,0,0,.35)}
+  #gesturePanel{position:fixed;z-index:10;left:calc(env(safe-area-inset-left) + 14px);top:calc(env(safe-area-inset-top) + 66px);
+    display:none;width:min(290px,calc(100vw - 42px));padding:12px;border:1px solid rgba(255,255,255,.28);
+    border-radius:18px;background:rgba(20,13,9,.92);backdrop-filter:blur(12px);box-shadow:0 12px 32px rgba(0,0,0,.45)}
+  #gesturePanel.open{display:block}
+  #gesturePanel h2{margin:0 0 9px;font-size:15px}
+  #gestureCards{display:grid;gap:7px}
+  .gesture-card{position:relative;overflow:hidden;padding:9px 11px;border:1px solid rgba(255,255,255,.14);
+    border-radius:12px;background:rgba(255,255,255,.07);font-size:14px;line-height:1.35;transition:background .2s,border-color .2s}
+  .gesture-card b{margin-right:5px}
+  .gesture-card.active{border-color:#ffe28a;background:rgba(255,190,67,.2);animation:gestureGlow .8s ease-in-out infinite alternate}
+  .gesture-card.active::after{content:"";position:absolute;inset:-40% auto -40% -50%;width:30%;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.8),transparent);transform:rotate(22deg);animation:gestureShine .9s ease-out infinite}
+  @keyframes gestureGlow{to{box-shadow:0 0 18px rgba(255,211,91,.7)}}
+  @keyframes gestureShine{to{left:130%}}
+  #bond{margin-top:11px;display:flex;align-items:center;gap:8px;font-size:12px;color:#ffe5b6}
+  #bondTrack{height:7px;flex:1;overflow:hidden;border-radius:99px;background:rgba(255,255,255,.18)}
+  #bondFill{height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,#ff8a3d,#ffe36e);transition:width .35s}
+  #bond.transformed #bondFill{background:linear-gradient(90deg,#67e8f9,#d8b4fe,#f9a8d4)}
   @media (max-width:600px){
     #guide{display:none}
+    #gesturePanel{width:min(290px,calc(100vw - 42px))}
     #bar{gap:6px;padding:0 10px}
     #bar button{font-size:14px;padding:8px 11px;min-height:42px;border-radius:12px}
     #nameIn{order:-1;width:100%;min-height:42px;padding:9px 12px}
@@ -82,17 +104,22 @@
 <div id="count"></div>
 <div id="flash"></div>
 <div id="rec">● REC 3</div>
+<button id="infoBtn" aria-label="제스처 안내 열기" aria-expanded="false" title="제스처 안내">ⓘ</button>
+<section id="gesturePanel" aria-label="제스처 안내">
+  <h2>코코와 이렇게 놀아요</h2>
+  <div id="gestureCards">
+    <div class="gesture-card" data-gesture="palm"><b>✋ 손바닥</b>코코가 올라타요</div>
+    <div class="gesture-card" data-gesture="point"><b>☝️ 콕</b>간지러워요</div>
+    <div class="gesture-card" data-gesture="fist"><b>✊ 주먹</b>댄스 타임</div>
+    <div class="gesture-card" data-gesture="v"><b>✌️ 브이</b>찰칵</div>
+    <div class="gesture-card" data-gesture="heart"><b>🫶 하트</b>폭죽</div>
+  </div>
+  <div id="bond"><span>친밀도</span><div id="bondTrack"><div id="bondFill"></div></div></div>
+</section>
 
 <div id="ui" style="display:none">
   <div id="gesture">손을 보여주세요 ✋</div>
   <div id="stat"></div>
-  <div id="guide">
-    <div><b>✋ 손바닥</b>코코가 올라타요</div>
-    <div><b>☝️ 콕 찌르기</b>간지러워해요</div>
-    <div><b>✊ 주먹</b>댄스 타임</div>
-    <div><b>✌️ 브이</b>3초 후 찰칵</div>
-    <div><b>🫶 손 하트</b>두 손으로 하트!</div>
-  </div>
   <div id="bar">
     <button id="shotBtn">📸 찍기</button>
     <button id="modeBtn">📷 사진</button>
@@ -130,5 +157,69 @@
   </div>
 </div>
 <script src="./app.bundle.js"></script>
+<script>
+(()=>{
+  const infoButton=document.getElementById("infoBtn");
+  const panel=document.getElementById("gesturePanel");
+  const gesture=document.getElementById("gesture");
+  const bubble=document.getElementById("bubble");
+  const cards=[...document.querySelectorAll(".gesture-card")];
+  const matches={
+    palm:["palm","✋","손바닥","코코 부르기"],
+    point:["point","☝","콕","간지럼"],
+    fist:["fist","✊","댄스 타임"],
+    v:["v","✌","찰칵"],
+    heart:["heart","🫶","손 하트"]
+  };
+  let started=false;
+  let idleTimer=0;
+  let lastActive="";
+  let bubbleTimer=0;
+  const openPanel=(open)=>{
+    panel.classList.toggle("open",open);
+    infoButton.setAttribute("aria-expanded",String(open));
+    infoButton.setAttribute("aria-label",open?"제스처 안내 닫기":"제스처 안내 열기");
+  };
+  const resetIdle=()=>{
+    clearTimeout(idleTimer);
+    if(!started)return;
+    idleTimer=setTimeout(()=>{
+      const prompts=["손바닥을 보여줘요~","코코랑 놀아볼까요?","콕 찌르면 간지러워요!"];
+      bubble.textContent=prompts[Math.floor(Math.random()*prompts.length)];
+      bubble.classList.add("on");
+      clearTimeout(bubbleTimer);
+      bubbleTimer=setTimeout(()=>bubble.classList.remove("on"),2400);
+    },5000);
+  };
+  infoButton.addEventListener("click",()=>openPanel(!panel.classList.contains("open")));
+  for(const eventName of ["pointerdown","touchstart","keydown"])document.addEventListener(eventName,resetIdle,{passive:true});
+  const updateRecognized=()=>{
+    const recognized=Array.isArray(window.__COCO_GESTURES__)
+      ?window.__COCO_GESTURES__
+      :[];
+    const status=(gesture?.textContent||"").toLowerCase();
+    const active=new Set(recognized);
+    for(const [key,needles] of Object.entries(matches)){
+      if(needles.some(needle=>status.includes(needle)))active.add(key);
+    }
+    const state=[...active].sort().join(",");
+    for(const card of cards)card.classList.toggle("active",active.has(card.dataset.gesture));
+    if(state!==lastActive){
+      lastActive=state;
+      if(state)resetIdle();
+    }
+  };
+  new MutationObserver(updateRecognized).observe(gesture,{childList:true,characterData:true,subtree:true});
+  const startWatcher=setInterval(()=>{
+    if(document.getElementById("ui").style.display==="none")return;
+    clearInterval(startWatcher);
+    setInterval(updateRecognized,120);
+    started=true;
+    openPanel(true);
+    setTimeout(()=>openPanel(false),8000);
+    resetIdle();
+  },150);
+})();
+</script>
 </body>
 </html>

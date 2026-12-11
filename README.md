@@ -6,3 +6,5 @@
 - 손 추적·인물 분리: Google MediaPipe Tasks Vision 0.10.35 (Apache License 2.0, `lib/LICENSE-MediaPipe.txt`)
   - 모델: hand_landmarker (float16 v1), selfie_segmenter_landscape
 - 3D: three.js 0.187.0 (MIT, app.bundle.js 에 포함)
+
+`ar-photocard-standalone.html`은 앱 번들과 모델·MediaPipe 런타임을 포함한 단일 파일입니다. 카메라 사용을 위해 HTTPS 또는 localhost에서 여세요.
