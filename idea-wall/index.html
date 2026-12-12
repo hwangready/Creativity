@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Copilot 아이디어 월</title>
-<meta name="claude:search" content="카메라 손 인식으로 조작하는 디지털 포스트잇 아이디어 월. 공중에 띄운 한글 키패드를 손가락 핀치로 눌러 아이디어를 쓰고, 손으로 포스트잇 카드를 잡아 옮기고, 두 손 하트로 공감한다. 실물 포스트잇을 카메라로 찍어 붙이고, 모인 아이디어를 Copilot에 보내 그룹으로 정리한다. 행사용 브레인스토밍 보드.">
+<meta name="claude:search" content="카메라 손 인식으로 조작하는 디지털 포스트잇 아이디어 월. 사진 속 글자를 읽어 여러 장을 한 번에 붙이고, 후보 주제를 고쳐서 주제 영역에 자동 배치한다. 공중에 띄운 한글 키패드를 손가락 핀치로 눌러 아이디어를 쓰고, 손으로 포스트잇 카드를 잡아 옮기고, 두 손 하트로 공감한다. 실물 포스트잇을 카메라로 찍어 붙이고, 모인 아이디어를 Copilot에 보내 그룹으로 정리한다. 행사용 브레인스토밍 보드.">
 <link rel="icon" href="data:,">
 <!-- 외부 CDN·폰트·이미지 없음 (오프라인 실행) -->
 <style>
@@ -91,13 +91,59 @@
   .card.landed{animation:land .6s cubic-bezier(.2,1.6,.4,1)}
   @keyframes land{0%{filter:brightness(1.6)}40%{margin-top:-10px}100%{margin-top:0;filter:none}}
   .steam{position:fixed;font-size:30px;pointer-events:none;z-index:45;animation:up 1.2s ease-out forwards}
+  /* 붙이는 모양 6종: 포스트잇·테이프·말풍선·줄노트·꼬리표·티켓 (색은 --paper 로 바뀜) */
+  .card{background:var(--paper,#fff6c7)}
+  .ds-note{border-radius:3px 3px 18px 3px}
+  .ds-tape{background:var(--paper,#fffdf7);border-radius:4px}
+  .ds-tape::before{content:"";position:absolute;left:50%;top:-11px;width:74px;height:22px;transform:translateX(-50%) rotate(-3deg);background:rgba(255,170,90,.75);border-left:2px dashed rgba(255,255,255,.7);border-right:2px dashed rgba(255,255,255,.7)}
+  .ds-bubble{background:var(--paper,#d9f2ff);border-radius:24px}
+  .ds-bubble::after{content:"";position:absolute;left:22px;bottom:-15px;border:9px solid transparent;border-top-color:var(--paper,#d9f2ff);border-left-color:var(--paper,#d9f2ff)}
+  .ds-memo{background:repeating-linear-gradient(0deg,transparent 0 21px,rgba(60,90,160,.16) 21px 22px),linear-gradient(90deg,transparent 0 16px,rgba(230,60,60,.45) 16px 17.5px,transparent 17.5px),var(--paper,#fdfdfb);border-radius:4px;padding-left:22px}
+  .ds-tag{background:var(--paper,#f1d9b5);border-radius:16px 16px 8px 8px;padding-top:22px}
+  .ds-tag::before{content:"";position:absolute;left:50%;top:7px;width:11px;height:11px;margin-left:-6px;border-radius:50%;background:#2b211b;box-shadow:0 0 0 3px rgba(255,255,255,.55)}
+  .ds-ticket{background:var(--paper,#ffe1ea);border-radius:12px}
+  .ds-ticket::before{content:"";position:absolute;inset:5px;border:2px dashed rgba(60,30,40,.3);border-radius:8px;pointer-events:none}
+  #styleRow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px;color:#e8d8ca}
+  #styleRow button{font:inherit;font-size:13px;color:#fff;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:5px 10px;min-height:32px}
+  #styleRow button.on{background:#ffd166;color:#3a2600;border-color:#ffd166}
+  /* 정리 계획·사진 가져오기 창 */
+  .modal{z-index:70} .cur{z-index:95}
+  .modal .box{max-height:92vh;overflow:auto}
+  #hint,.chip input,.srow input[type=text]{font:inherit;font-size:16px;color:#1f1a17;background:#fffdf6;border:0;border-radius:10px;padding:10px 12px;-webkit-user-select:text;user-select:text}
+  #hint{width:100%}
+  #hintChips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  #hintChips button:not(.btn){font:inherit;font-size:14px;color:#fff;background:#3a302a;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:7px 12px;min-height:38px}
+  #planList{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{display:flex;align-items:center;gap:2px;background:#fff6c7;border-radius:12px;padding:3px 4px 3px 3px}
+  .chip input{width:150px;background:transparent;font-weight:800;padding:8px}
+  .chip button{font:inherit;border:0;background:rgba(0,0,0,.12);border-radius:8px;width:30px;height:30px;color:#3a2600}
+  .chip.add{font:inherit;font-size:14px;font-weight:700;border:2px dashed rgba(255,255,255,.4);background:transparent;color:#fff;padding:8px 12px;border-radius:12px}
+  #scanPrev{max-width:200px;border-radius:8px;border:1px solid rgba(255,255,255,.3)}
+  #scanList{display:flex;flex-direction:column;gap:6px;max-height:34vh;overflow:auto}
+  .srow{display:flex;align-items:center;gap:8px} .srow input[type=checkbox]{width:22px;height:22px;flex:none} .srow input[type=text]{flex:1;min-width:0;padding:8px 10px} .srow span{font-size:12px;color:#bca994;width:36px;text-align:right}
+  .modal details{background:rgba(255,255,255,.05);border-radius:10px;padding:8px 10px} .modal summary{cursor:pointer;font-size:14px;color:#ffd166} .modal details p{margin:8px 0}
+  .btn:disabled{opacity:.45}
+  /* 포스트잇 도구 막대 */
+  #cardBar{position:fixed;z-index:60;display:none;gap:4px;padding:6px;border-radius:14px;background:rgba(24,19,16,.96);border:1px solid rgba(255,255,255,.25);box-shadow:0 10px 30px rgba(0,0,0,.5)}
+  #cardBar.on{display:flex}
+  #cardBar button{font:inherit;font-size:19px;width:44px;height:44px;border:0;border-radius:10px;background:#3a302a;color:#fff}
+  #cardBar button.del{background:#e11d48}
+  /* 영역 머리줄 버튼·크기 조절 손잡이 */
+  .zh{cursor:grab;touch-action:none} .zn{overflow:hidden;text-overflow:ellipsis}
+  .zh span{margin-left:auto}
+  .zb{font:inherit;font-size:14px;width:30px;height:30px;flex:none;border:0;border-radius:8px;background:rgba(0,0,0,.35);color:#fff;cursor:pointer}
+  .zin{font:inherit;font-size:16px;font-weight:800;width:9em;border:0;border-radius:8px;padding:4px 8px;color:#1f1a17;-webkit-user-select:text;user-select:text}
+  .zr{position:absolute;right:-2px;bottom:-2px;width:34px;height:34px;cursor:nwse-resize;touch-action:none;border-radius:0 0 18px 0;
+    background:linear-gradient(135deg,transparent 50%,var(--c) 50% 58%,transparent 58% 68%,var(--c) 68% 76%,transparent 76% 86%,var(--c) 86%)}
+  .zone.zgrab{box-shadow:0 0 0 3px var(--c),0 12px 36px rgba(0,0,0,.4)}
+  .card{touch-action:none}
   /* 주제 영역(존) */
   .zone{position:absolute;border-radius:18px;border:2px solid color-mix(in srgb,var(--c) 70%,transparent);background:color-mix(in srgb,var(--c) 16%,transparent);box-shadow:inset 0 0 40px color-mix(in srgb,var(--c) 14%,transparent)}
   .zone.boom{animation:zoneIn .6s cubic-bezier(.2,1.5,.4,1) both}
   @keyframes zoneIn{from{transform:scale(.6);opacity:0}}
   .zh{position:absolute;left:10px;top:8px;right:10px;display:flex;align-items:center;gap:8px;font-size:clamp(15px,1.7vw,22px);font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .zh::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}
-  .zh span{margin-left:auto;font-size:.75em;background:var(--c);color:#1f1a17;border-radius:999px;padding:1px 9px}
+  .zh span{font-size:.75em;background:var(--c);color:#1f1a17;border-radius:999px;padding:1px 9px}
   /* 조작 버튼 줄 */
   #addBar{flex-wrap:wrap;gap:8px;padding:0 12px}
   #tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
@@ -193,11 +239,20 @@
     <button class="btn" data-hk id="snapBtn">📷<span class="lb"> 포스트잇 찍기</span></button>
     <button class="btn" data-hk id="closeDock">✕<span class="lb"> 닫기</span></button>
   </div>
+  <div id="styleRow"><span>모양</span>
+    <button class="on" data-hk data-d="-1">🎲 랜덤</button><button data-hk data-d="0">🟨 포스트잇</button><button data-hk data-d="1">📎 테이프</button>
+    <button data-hk data-d="2">💬 말풍선</button><button data-hk data-d="3">📓 줄노트</button><button data-hk data-d="4">🏷 꼬리표</button><button data-hk data-d="5">🎫 티켓</button></div>
   <div id="pad"></div>
 </div>
 
 <div class="cur" id="c0"></div><div class="cur" id="c1"></div><div class="cur" id="c2"></div><div class="cur" id="c3"></div>
 <div id="guide"><span id="gnum"></span><small>포스트잇을 네모 안에 보여주세요</small></div>
+<div id="cardBar">
+  <button data-hk data-op="edit" title="내용 수정">✏️</button><button data-hk data-op="color" title="색 바꾸기">🎨</button><button data-hk data-op="design" title="모양 바꾸기">🧩</button>
+  <button data-hk data-op="rotL" title="왼쪽으로 돌리기">↺</button><button data-hk data-op="rotR" title="오른쪽으로 돌리기">↻</button>
+  <button data-hk data-op="small" title="작게">－</button><button data-hk data-op="big" title="크게">＋</button>
+  <button data-hk data-op="like" title="공감">💖</button><button data-hk data-op="del" class="del" title="삭제">🗑</button><button data-hk data-op="close" title="닫기">✕</button>
+</div>
 <div id="toast"></div>
 <div id="aiShow"><div id="aiScan"></div></div>
 <div id="aiMsg"></div>
@@ -215,15 +270,38 @@
   <div class="row"><button class="btn" id="ungroup">그룹 해제</button><button class="btn" id="mInClose">닫기</button><button class="btn pri" id="applyBtn">✨ 정리하기</button></div>
 </div></div>
 
+<div class="modal" id="mPlan"><div class="box">
+  <h2>✨ AI 정리 — 어떻게 묶을까요?</h2>
+  <input id="hint" maxlength="60" placeholder="힌트 (선택): 예) 앱별로 / 3개 주제로 / 업무 단계별로 / '회의', '보고' 중심으로" autocomplete="off">
+  <div id="hintChips"><button data-hk data-h="주제별로">주제별</button><button data-hk data-h="앱별로">앱별</button><button data-hk data-h="업무 단계별로">업무 단계별</button><button data-hk data-h="3개 주제로">3개로</button><button data-hk data-h="5개 주제로">5개로</button>
+    <button class="btn" data-hk id="planPropose">🔄 다시 제안</button></div>
+  <p id="planSay"></p>
+  <div id="planList"></div>
+  <div class="row"><button class="btn" id="planClose">닫기</button><button class="btn" data-hk id="planCopilot">🤖 Copilot에게 맡기기</button><button class="btn pri" data-hk id="planGo">📌 이대로 배치</button></div>
+</div></div>
+<div class="modal" id="mScan"><div class="box">
+  <h2>📷 사진에서 아이디어 가져오기</h2>
+  <p>포스트잇이나 메모를 찍으면 글자를 읽어서 여러 장을 한 번에 붙여요. 사진은 이 기기 안에서만 처리돼요.</p>
+  <div class="row" style="justify-content:flex-start"><button class="btn pri" id="scanCam">📸 카메라로 찍기 (3초)</button><button class="btn" id="scanFile">🖼 사진 고르기·촬영</button><input id="scanIn" type="file" accept="image/*" hidden></div>
+  <canvas id="scanPrev" style="display:none"></canvas>
+  <p id="scanStat"></p>
+  <div id="scanList"></div>
+  <div class="row"><button class="btn" id="scanPhoto" disabled>🖼 사진 그대로 1장</button><button class="btn pri" id="scanAdd" disabled>📌 체크한 것 모두 붙이기</button></div>
+  <details><summary>✍️ 손글씨·복잡한 사진, 또는 목록을 한 번에 붙이려면</summary>
+    <p>손글씨는 Copilot에 사진을 올려 읽게 하는 편이 훨씬 정확해요. 받은 목록을 아래에 붙여 넣으면 한 줄이 한 장이 돼요.</p>
+    <textarea id="bulkTxt" style="height:110px" placeholder="한 줄에 하나씩&#10;회의록 요약&#10;메일 초안 쓰기"></textarea>
+    <div class="row"><button class="btn" id="bulkCopy">📋 Copilot용 요청 문구 복사</button><button class="btn pri" id="bulkAdd">📌 줄마다 한 장씩 붙이기</button></div></details>
+  <div class="row"><button class="btn" id="scanClose">닫기</button></div>
+</div></div>
 <div id="start"><div>
   <div style="font-size:64px">💡✋</div>
   <h2>Copilot 아이디어 월</h2>
   <p>“M365 Copilot을 이렇게 쓰고 싶다”를 붙여 주세요.<br>
      ＋ 포스트잇 추가를 누르면 노트북과 같은 두벌식 키보드가 떠요 (Shift로 ㄲ·ㄸ·ㅃ·ㅆ·ㅉ·ㅒ·ㅖ).<br>
      ✋ 키 위에 손을 0.8초 올려 두거나 엄지-검지를 붙이면(핀치) 눌려요. 카드는 핀치로 잡아 옮겨요.<br>
-     아래 버튼으로도 전부 해 볼 수 있어요: ✨ AI 정리 · 🌬 흩어놓기 · 🍿 부풀리기 · 🎲 예시 추가.<br>
+     ✨ AI 정리는 후보 주제를 먼저 보여 주고, 고친 뒤 배치해요 · 📷 사진을 찍으면 글자를 읽어 여러 장을 한 번에 붙여요.<br>
      🙌 양손을 넓게 벌렸다가 가운데로 모으면 주제 영역이 생기고 포스트잇이 그 안에 정리돼요. 다시 벌리면 흩어져요.<br>
-     🫶 두 손 하트를 카드 위에 만들면 공감 +1 · 카드를 세 번 탭하면 공감·삭제 버튼 · 📷 실물 포스트잇도 찍어서 붙일 수 있어요.</p>
+     🫶 두 손 하트 = 공감 +1 · 포스트잇을 세 번 탭(또는 더블클릭)하면 수정·색·회전·크기·삭제 도구가 떠요 · 영역은 이름줄을 끌어 옮기고 모서리를 끌어 크기를 바꿔요 · 📷 실물 포스트잇도 찍어서 붙일 수 있어요.</p>
   <button class="btn pri" id="startBtn">카메라 켜고 시작</button>
   <button class="btn" id="noCamBtn">카메라 없이 (마우스·터치)</button>
   <div id="startMsg"></div>
