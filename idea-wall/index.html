@@ -134,10 +134,29 @@
   #draftN{font:inherit;font-size:16px;border-radius:10px;padding:8px 10px;border:0}
   .slist{display:flex;flex-direction:column;gap:6px;max-height:34vh;overflow:auto}
   #followList{display:flex;flex-wrap:wrap;gap:8px} .fchip{background:#fff6c7;color:#1f1a17;font-weight:800;border-radius:10px;padding:8px 12px}
+  /* 선택 상자: 모서리 점 4개(크기) + 아래 ↻ 점(회전) */
+  #sel{position:absolute;display:none;z-index:16;border:2px dashed #ff9a3c;border-radius:8px;pointer-events:none}
+  #sel.on{display:block}
+  #sel i{position:absolute;width:20px;height:20px;margin:-10px;border-radius:50%;background:#fff;border:3px solid #ff7a1a;box-shadow:0 2px 8px rgba(0,0,0,.5);pointer-events:auto;touch-action:none;font-style:normal}
+  #sel i::before{content:'';position:absolute;inset:-14px}                /* 손가락으로 잡기 쉽게 넓은 터치 범위 */
+  #sel .nw{left:0;top:0;cursor:nwse-resize} #sel .ne{left:100%;top:0;cursor:nesw-resize} #sel .sw{left:0;top:100%;cursor:nesw-resize} #sel .se{left:100%;top:100%;cursor:nwse-resize}
+  #sel b{position:absolute;left:50%;top:100%;width:2px;height:26px;margin-left:-1px;background:#ff9a3c}
+  #sel .rot{left:50%;top:calc(100% + 38px);width:28px;height:28px;margin:-14px;background:#ff7a1a;border-color:#fff;color:#fff;font-size:16px;font-weight:900;line-height:22px;text-align:center;cursor:grab}
+  #sel i.hov{transform:scale(1.35)}
+  .card.menu{outline:none!important}
+  .card .pf{position:relative}
+  .card .pf::after{content:'';position:absolute;left:10%;right:10%;bottom:-5px;height:14px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.34),transparent);opacity:0;transition:opacity 1.2s}
+  .card.puffed .pf::after{opacity:1}
+  /* 영역 가로·세로 손잡이 */
+  .ze,.zs{position:absolute;touch-action:none;display:flex;align-items:center;justify-content:center}
+  .ze{right:-9px;top:50%;width:18px;height:64px;margin-top:-32px;cursor:ew-resize} .zs{bottom:-9px;left:50%;height:18px;width:64px;margin-left:-32px;cursor:ns-resize}
+  .ze::after,.zs::after{content:'';border-radius:6px;background:var(--c);box-shadow:0 2px 8px rgba(0,0,0,.5)}
+  .ze::after{width:8px;height:48px} .zs::after{height:8px;width:48px}
+  .zn{cursor:text} .zn::after{content:' ✏️';font-size:.7em;opacity:.75}
   /* 포스트잇 도구 막대 */
   #cardBar{position:fixed;z-index:60;display:none;gap:4px;padding:6px;border-radius:14px;background:rgba(24,19,16,.96);border:1px solid rgba(255,255,255,.25);box-shadow:0 10px 30px rgba(0,0,0,.5)}
   #cardBar.on{display:flex}
-  #cardBar button{font:inherit;font-size:19px;width:44px;height:44px;border:0;border-radius:10px;background:#3a302a;color:#fff}
+  #cardBar button{font:inherit;font-size:17px;font-weight:800;min-width:44px;padding:0 10px;white-space:nowrap;height:44px;border:0;border-radius:10px;background:#3a302a;color:#fff}
   #cardBar button.del{background:#e11d48}
   /* 영역 머리줄 버튼·크기 조절 손잡이 */
   .zh{cursor:grab;touch-action:none} .zn{overflow:hidden;text-overflow:ellipsis;flex:1 1 0;min-width:0}
@@ -276,10 +295,8 @@
   <p>아래 주제로 같이 정리할까요? 승인하면 내 화면도 같은 분류로 바뀌어요.</p><div id="followList"></div>
   <div class="row"><button class="btn" data-hk id="followNo">내 배치 유지</button><button class="btn pri" data-hk id="followYes">✅ 같이 적용</button></div></div></div>
 <div id="cardBar">
-  <button data-hk data-op="edit" title="내용 수정">✏️</button><button data-hk data-op="color" title="색 바꾸기">🎨</button><button data-hk data-op="design" title="모양 바꾸기">🧩</button>
-  <button data-hk data-op="rotL" title="왼쪽으로 돌리기">↺</button><button data-hk data-op="rotR" title="오른쪽으로 돌리기">↻</button>
-  <button data-hk data-op="small" title="작게">－</button><button data-hk data-op="big" title="크게">＋</button>
-  <button data-hk data-op="like" title="공감">💖</button><button data-hk data-op="del" class="del" title="삭제">🗑</button><button data-hk data-op="close" title="닫기">✕</button>
+  <button data-hk data-op="edit" title="내용 수정">✏️ 수정</button><button data-hk data-op="color" title="색 바꾸기">🎨</button><button data-hk data-op="design" title="모양 바꾸기">🧩</button>
+  <button data-hk data-op="like" title="공감">💖</button><button data-hk data-op="del" class="del" title="삭제">🗑 삭제</button><button data-hk data-op="close" title="닫기">✕</button>
 </div>
 <div id="toast"></div>
 <div id="aiShow"><div id="aiScan"></div></div>
@@ -330,7 +347,7 @@
      ✋ 키 위에 손을 0.8초 올려 두거나 엄지-검지를 붙이면(핀치) 눌려요. 카드는 핀치로 잡아 옮겨요.<br>
      ✨ AI 정리는 후보 주제를 먼저 보여 주고, 고친 뒤 배치해요 · 📷 사진을 찍으면 글자를 읽어 여러 장을 한 번에 붙여요.<br>
      🙌 양손을 넓게 벌렸다가 가운데로 모으면 주제 영역이 생기고 포스트잇이 그 안에 정리돼요. 다시 벌리면 흩어져요.<br>
-     🫶 두 손 하트 = 공감 +1 · 포스트잇을 한 번 누르면 수정·색·회전·크기·삭제 도구가 떠요 · 영역은 이름줄을 끌어 옮기고, 모서리를 끌어 크기를 바꾸고, ⚙ 편집으로 이름·색·삭제 · 📷 실물 포스트잇도 찍어서 붙일 수 있어요.</p>
+     🫶 두 손 하트 = 공감 +1 · 포스트잇을 누르면 점이 생겨요: 모서리 점 = 크기, ↻ 점 = 회전, 위 막대 = 수정·삭제 · 영역은 이름을 눌러 수정, 오른쪽·아래 손잡이로 늘리기 · 📷 실물 포스트잇도 찍어서 붙일 수 있어요.</p>
   <button class="btn pri" id="startBtn">카메라 켜고 시작</button>
   <button class="btn" id="noCamBtn">카메라 없이 (마우스·터치)</button>
   <div id="startMsg"></div>
