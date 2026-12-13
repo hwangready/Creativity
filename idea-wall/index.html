@@ -38,7 +38,8 @@
   .btn.on{background:#ffd166;color:#3a2600;border-color:#ffd166}
 
   /* 아이디어 월 */
-  #wall{position:fixed;left:0;right:0;top:64px;height:calc(56% - 64px)}
+  #view{position:fixed;left:0;right:0;top:64px;height:calc(56% - 64px);overflow:hidden;touch-action:none}
+  #wall{position:absolute;inset:0;transform-origin:0 0}
   .card{position:absolute;width:min(190px,22vw);min-height:92px;padding:12px 12px 26px;border-radius:6px;background:var(--paper);color:var(--ink);
     font-size:clamp(13px,1.35vw,17px);line-height:1.35;box-shadow:0 8px 20px rgba(0,0,0,.35);transform:translate(-50%,-50%) scale(var(--s,1)) rotate(var(--r,0deg));
     transition:left .8s cubic-bezier(.2,.8,.2,1),top .8s cubic-bezier(.2,.8,.2,1),transform .2s;word-break:keep-all;overflow-wrap:anywhere}
@@ -60,7 +61,7 @@
   .btn.big{font-size:clamp(18px,2.2vw,26px);padding:16px 28px;min-height:64px;border-radius:16px}
   body:not(.writing) #dock{display:none}
   body.writing #addBar{display:none}
-  body:not(.writing) #wall{height:calc(100% - 64px - 150px)}
+  body:not(.writing) #view{height:calc(100% - 64px - 150px)}
   #dock{animation:slideup .25s ease-out}
   @keyframes slideup{from{transform:translateY(40px);opacity:0}}
   /* 입력 영역 */
@@ -80,7 +81,7 @@
   .press{transform:scale(.92);background:#ffd166 !important;color:#3a2600 !important}
 
   /* 포스트잇: 위에 그림(이모지), 아래에 또렷한 글자. 그림은 3D 캔버스(#puff)가 그 자리에 그림 */
-  #wall{z-index:3} #puff{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+  #view{z-index:3} #puff{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
   #dock,#addBar{z-index:5} #top{z-index:6} #cam{z-index:7}
   .card{width:min(172px,21vw);min-height:0;padding:8px 10px 24px;text-align:center}
   .card .pf{width:62px;height:62px;margin:0 auto 4px;font-size:46px;line-height:62px}
@@ -153,6 +154,22 @@
   .ze::after,.zs::after{content:'';border-radius:6px;background:var(--c);box-shadow:0 2px 8px rgba(0,0,0,.5)}
   .ze::after{width:8px;height:48px} .zs::after{height:8px;width:48px}
   .zn{cursor:text} .zn::after{content:' ✏️';font-size:.7em;opacity:.75}
+  /* 확대·축소 버튼, 미니맵 */
+  #zoomCtl{position:absolute;left:10px;bottom:10px;z-index:30;display:flex;gap:4px;padding:4px;border-radius:12px;background:rgba(24,19,16,.9);border:1px solid rgba(255,255,255,.2)}
+  #zoomCtl button{font:inherit;font-size:16px;font-weight:800;min-width:40px;height:40px;padding:0 8px;border:0;border-radius:8px;background:#3a302a;color:#fff}
+  #mini{position:absolute;left:10px;bottom:64px;z-index:30;display:none;border-radius:10px;border:1px solid rgba(255,255,255,.35);box-shadow:0 6px 20px rgba(0,0,0,.5);touch-action:none;cursor:pointer}
+  #mini.on{display:block}
+  /* 메모 뽑기 패널 */
+  #drawPanel{position:fixed;left:50%;top:72px;transform:translateX(-50%);z-index:55;display:none;flex-direction:column;gap:8px;width:min(540px,94vw);padding:12px;border-radius:16px;background:rgba(24,19,16,.96);border:1px solid rgba(255,255,255,.25);box-shadow:0 12px 36px rgba(0,0,0,.55)}
+  #drawPanel.on{display:flex}
+  .dr{display:flex;gap:8px;flex-wrap:wrap} .dr>*{flex:1 1 auto}
+  #drawTopic,#drawZone{font:inherit;font-size:16px;min-width:0;border:0;border-radius:10px;padding:10px 12px;color:#1f1a17;background:#fffdf6;-webkit-user-select:text;user-select:text}
+  #drawClose{flex:0 0 auto} #drawAuto.on{background:#e11d48;color:#fff}
+  #drawStat{margin:0;font-size:13px;color:#d9c7b8}
+  /* 아이콘 고르기 */
+  #iconGrid{max-height:46vh;overflow:auto} .ih{font-size:13px;font-weight:800;color:#d9c7b8;margin:10px 0 4px}
+  .ig{display:flex;flex-wrap:wrap;gap:6px} .ig button{font-size:26px;width:48px;height:48px;border:0;border-radius:10px;background:#3a302a}
+  .ig button.hov,.ig button:hover{background:#ff7a1a}
   /* 포스트잇 도구 막대 */
   #cardBar{position:fixed;z-index:60;display:none;gap:4px;padding:6px;border-radius:14px;background:rgba(24,19,16,.96);border:1px solid rgba(255,255,255,.25);box-shadow:0 10px 30px rgba(0,0,0,.5)}
   #cardBar.on{display:flex}
@@ -216,12 +233,12 @@
     :root{--camw:min(34vw,240px)}
     #cam{top:calc(env(safe-area-inset-top) + 64px);bottom:auto;aspect-ratio:3/4}
     #dock{right:0}
-    #wall{right:calc(var(--camw) + 20px)}
+    #view{right:calc(var(--camw) + 20px)}
     #addBar{right:0}
   }
   @media (max-width:700px){
     #top h1{font-size:17px} #top .cnt{display:none} #top .btn{font-size:13px;padding:8px 10px;min-height:38px}
-    #wall{top:58px;height:calc(50% - 58px)} #dock{height:50%;padding:8px}
+    #view{top:58px;height:calc(50% - 58px)} #dock{height:50%;padding:8px}
     .card{width:30vw;padding:8px 8px 22px;font-size:12px}
     #pad{gap:5px} .k{border-radius:10px}
     #inrow .btn{font-size:13px;padding:8px 9px}
@@ -247,7 +264,10 @@
   <button class="btn" id="csvBtn">💾<span class="lb"> CSV</span></button>
 </div>
 
-<div id="wall"></div>
+<div id="view"><div id="wall"></div>
+  <canvas id="mini" title="미니맵: 눌러서 이동"></canvas>
+  <div id="zoomCtl"><button data-hk id="zOut" title="축소">－</button><button data-hk id="zoomTxt" title="100%로 되돌리기">100%</button><button data-hk id="zIn" title="확대">＋</button><button data-hk id="zFit" title="전체 보기">⤢</button></div>
+</div>
 <canvas id="puff"></canvas>
 
 <div id="addBar">
@@ -258,7 +278,9 @@
     <button class="btn pri" data-hk id="aiBtn">✨<span class="lb"> AI 정리</span></button>
     <button class="btn" data-hk id="scatterBtn">🌬<span class="lb"> 흩어놓기</span></button>
     <button class="btn" data-hk id="puffBtn">🍿<span class="lb"> 부풀리기</span></button>
-    <button class="btn" data-hk id="sampleBtn">🎲<span class="lb"> 예시 추가</span></button>
+    <button class="btn" data-hk id="sampleBtn">🎲<span class="lb"> 메모 뽑기</span></button>
+    <button class="btn" data-hk id="zoneAddBtn">▦<span class="lb"> 영역 추가</span></button>
+    <button class="btn" data-hk id="iconBtn">🖼<span class="lb"> AI 아이콘</span></button>
     <button class="btn" data-hk id="resetBtn">↺<span class="lb"> 초기화</span></button>
   </div>
 </div>
@@ -294,8 +316,19 @@
 <div class="modal" id="mFollow"><div class="box" style="width:min(520px,94vw)"><h2>👥 함께 보는 분이 카테고리 분류를 제안했어요</h2>
   <p>아래 주제로 같이 정리할까요? 승인하면 내 화면도 같은 분류로 바뀌어요.</p><div id="followList"></div>
   <div class="row"><button class="btn" data-hk id="followNo">내 배치 유지</button><button class="btn pri" data-hk id="followYes">✅ 같이 적용</button></div></div></div>
+<div id="drawPanel">
+  <div class="dr"><input id="drawTopic" maxlength="40" autocomplete="off" placeholder="주제나 요청 (예: 보험 영업, 회의 줄이기) · 비우면 아무거나"><button class="btn" data-hk id="drawClose">✕</button></div>
+  <div class="dr"><select id="drawZone"></select><button class="btn" data-hk id="drawNew">▦ 이 주제로 새 영역</button></div>
+  <div class="dr"><button class="btn pri" data-hk id="drawOne">🎲 한 장 뽑기</button><button class="btn" data-hk id="drawAuto">▶ 1.5초마다</button></div>
+  <p id="drawStat"></p>
+</div>
+<div class="modal" id="mIcon"><div class="box">
+  <h2>🖼 그림(아이콘) 고르기</h2>
+  <div class="row" style="justify-content:flex-start"><button class="btn pri aionly" id="iconAi">🤖 AI가 골라주기</button><button class="btn" id="iconAuto">↺ 키워드 자동</button><button class="btn" id="iconClose">닫기</button></div>
+  <p id="iconStat"></p><div id="iconGrid"></div>
+</div></div>
 <div id="cardBar">
-  <button data-hk data-op="edit" title="내용 수정">✏️ 수정</button><button data-hk data-op="color" title="색 바꾸기">🎨</button><button data-hk data-op="design" title="모양 바꾸기">🧩</button>
+  <button data-hk data-op="edit" title="내용 수정">✏️ 수정</button><button data-hk data-op="icon" title="그림(아이콘) 바꾸기">🖼</button><button data-hk data-op="color" title="색 바꾸기">🎨</button><button data-hk data-op="design" title="모양 바꾸기">🧩</button>
   <button data-hk data-op="like" title="공감">💖</button><button data-hk data-op="del" class="del" title="삭제">🗑 삭제</button><button data-hk data-op="close" title="닫기">✕</button>
 </div>
 <div id="toast"></div>
