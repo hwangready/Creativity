@@ -8,304 +8,296 @@
 <link rel="icon" href="data:,">
 <!-- 외부 CDN·폰트·이미지 없음 (오프라인 실행) -->
 <style>
-  :root{--ink:#1f1a17;--bg:#14110f;--accent:#ff7a1a;--paper:#fff6c7;--camw:min(22vw,280px)}
+  /* 디자인 계획: 실제 협업 보드 제품처럼 — 점 격자 캔버스 위에 흰 패널이 떠 있고, 강조색은 코발트 하나. 톤 4종은 아래 토큰만 바꿈 */
+  :root{--canvas:#f4f3f0;--dot:#d6d3cb;--panel:#ffffff;--line:#e2dfd8;--ink:#1d1c1a;--muted:#6d6a63;--soft:#efeee9;--accent:#3f63e6;--accent-ink:#ffffff;--danger:#d3392b;
+    --shadow:0 1px 2px rgba(24,22,18,.06),0 8px 24px rgba(24,22,18,.10);--paper:#fff6c7;--camw:min(22vw,280px);color-scheme:light}
+  body[data-tone="dark"]{--canvas:#17181b;--dot:#2c2e34;--panel:#22242a;--line:#34373f;--ink:#f0f0ec;--muted:#9c9ea6;--soft:#2c2f36;--accent:#8aa2ff;--accent-ink:#10131f;--shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px rgba(0,0,0,.45);color-scheme:dark}
+  body[data-tone="cork"]{--canvas:#c49a6c;--dot:#ad8355;--panel:#fffaf3;--line:#e6d8c4;--ink:#2a1d10;--muted:#7a6650;--soft:#f3e8d8;--accent:#a3470f;--accent-ink:#fff}
+  body[data-tone="mint"]{--canvas:#e9f2ee;--dot:#c7d8cf;--panel:#ffffff;--line:#d7e3dc;--ink:#14231d;--muted:#5d7067;--soft:#e8f0ec;--accent:#0f7b5f;--accent-ink:#fff}
   *{box-sizing:border-box}
-  html,body{margin:0;height:100%;background:var(--bg);color:#fff;overflow:hidden;
-    font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
-  body{background:radial-gradient(1200px 600px at 20% 0%,#3a2a1f,#14110f 60%)}
-  /* 화상회의처럼 오른쪽 아래 카메라 창 + 손 뼈대 */
-  #cam{position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom) + 12px);width:var(--camw);aspect-ratio:4/3;border-radius:14px;overflow:hidden;
-    background:#000;border:2px solid rgba(255,255,255,.25);box-shadow:0 10px 30px rgba(0,0,0,.5);z-index:6;display:none}
-  #cam.on{display:block}
+  html,body{margin:0;height:100%;overflow:hidden;font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",-apple-system,system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+  body{color:var(--ink);background-color:var(--canvas);background-image:radial-gradient(var(--dot) 1.2px,transparent 1.3px);background-size:22px 22px}
+  button{font:inherit;color:inherit;cursor:pointer} button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  svg{flex:none}
+
+  /* 공통 버튼 */
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:600;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:40px;white-space:nowrap}
+  .btn:hover{background:var(--soft)}
+  .btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+  .btn.pri:hover{filter:brightness(1.06);background:var(--accent)}
+  .btn.on{background:var(--ink);border-color:var(--ink);color:var(--panel)}
+  .btn:disabled{opacity:.4;cursor:default}
+  .ghost{border-color:transparent;background:transparent}
+  .hov{outline:3px solid var(--accent);outline-offset:1px}
+  .press{transform:scale(.94);background:var(--accent)!important;color:var(--accent-ink)!important}
+
+  /* 카메라 창 (화상회의처럼 구석에) */
+  #cam{position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom) + 12px);width:var(--camw);aspect-ratio:4/3;border-radius:14px;overflow:hidden;background:#000;border:3px solid var(--panel);box-shadow:var(--shadow);z-index:7;display:none;transition:width .25s}
+  #cam.on{display:block} #cam.big{--camw:min(46vw,620px)}
   #video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
   #bones{position:absolute;inset:0;width:100%;height:100%}
-  #camStat{position:absolute;left:6px;right:6px;bottom:6px;display:flex;gap:6px;align-items:center;justify-content:space-between;font-size:12px}
+  #camStat{position:absolute;left:6px;right:6px;bottom:6px;display:flex;gap:6px;align-items:center;justify-content:space-between;font-size:11px;color:#fff}
   #camStat span{background:rgba(0,0,0,.6);padding:3px 8px;border-radius:999px;white-space:nowrap}
-  #engBtn{font:inherit;font-size:12px;color:#fff;background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:3px 9px}
-  #shade{display:none}
+  #engBtn,#camTop button{font-size:11px;color:#fff;background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:3px 9px;min-height:26px}
   #camTop{position:absolute;top:6px;right:6px;display:flex;gap:6px}
-  #camTop button{font:inherit;font-size:13px;color:#fff;background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:5px 10px;min-height:32px}
-  #cam.big{--camw:min(46vw,620px)}
-  #cam{transition:width .25s}
 
-  /* 상단 바 */
-  #top{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;z-index:5}
-  #top h1{margin:0;font-size:22px;font-weight:800;white-space:nowrap}
-  #top .cnt{font-size:14px;color:#f3d9c4;white-space:nowrap}
+  /* 위 막대: 왼쪽 보드 이름, 오른쪽 이력·피드백·내보내기 */
+  #top{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 10px) 12px 0;z-index:6;pointer-events:none}
+  #top>*{pointer-events:auto}
+  .pill{display:flex;align-items:center;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px;box-shadow:var(--shadow);min-width:0}
+  .pill .btn{border-color:transparent;min-height:34px;padding:6px 9px;font-size:13px}
+  .pill .sep{width:1px;height:20px;background:var(--line);margin:0 3px}
+  .logo{width:22px;height:22px;border-radius:7px;background:var(--accent);margin:0 4px 0 6px;flex:none;position:relative}
+  .logo::after{content:"";position:absolute;right:-3px;bottom:-3px;width:11px;height:11px;border-radius:3px;background:#ffd24a;border:2px solid var(--panel)}
+  #boardName{font-size:15px;font-weight:700;border:0;background:transparent;padding:6px 8px;border-radius:8px;max-width:38vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #boardName:hover{background:var(--soft)}
+  #saveStat,#cnt{font-size:12px;color:var(--muted);white-space:nowrap;padding-right:8px}
   #top .sp{flex:1}
-  .btn{font:inherit;font-size:15px;color:#fff;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.3);border-radius:12px;padding:10px 14px;min-height:44px;cursor:pointer;white-space:nowrap}
-  .btn.pri{background:var(--accent);border:0;color:#2a1205;font-weight:800}
-  .btn.on{background:#ffd166;color:#3a2600;border-color:#ffd166}
+  .badge{font-size:11px;font-weight:700;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--panel));border:1px solid color-mix(in srgb,var(--accent) 30%,var(--panel));border-radius:999px;padding:4px 9px;white-space:nowrap}
+  .aionly{display:none} body.ai .aionly{display:inline-flex}
+  #fbBtn{position:relative} #fbBtn[data-n]:not([data-n=""])::after{content:attr(data-n);position:absolute;right:-4px;top:-5px;min-width:17px;height:17px;border-radius:9px;background:var(--accent);color:var(--accent-ink);font-size:10px;font-weight:800;line-height:17px;text-align:center}
 
-  /* 아이디어 월 */
-  #view{position:fixed;left:0;right:0;top:64px;height:calc(56% - 64px);overflow:hidden;touch-action:none}
+  /* 보드 */
+  #view{position:fixed;left:0;right:0;top:64px;height:calc(56% - 64px);overflow:hidden;touch-action:none;z-index:3}
+  body:not(.writing) #view{height:calc(100% - 64px - var(--barh,96px))}
   #wall{position:absolute;inset:0;transform-origin:0 0}
-  .card{position:absolute;width:min(190px,22vw);min-height:92px;padding:12px 12px 26px;border-radius:6px;background:var(--paper);color:var(--ink);
-    font-size:clamp(13px,1.35vw,17px);line-height:1.35;box-shadow:0 8px 20px rgba(0,0,0,.35);transform:translate(-50%,-50%) scale(var(--s,1)) rotate(var(--r,0deg));
-    transition:left .8s cubic-bezier(.2,.8,.2,1),top .8s cubic-bezier(.2,.8,.2,1),transform .2s;word-break:keep-all;overflow-wrap:anywhere}
-  .card.grab{transition:transform .15s;transform:translate(-50%,-50%) scale(calc(var(--s,1) * 1.1)) rotate(0deg);z-index:20;box-shadow:0 18px 40px rgba(0,0,0,.5)}
-  .card.new{animation:drop .6s ease-out}
-  @keyframes drop{0%{transform:translate(-50%,-160%) scale(.6) rotate(-12deg);opacity:0}70%{transform:translate(-50%,-45%) scale(1.05)}}
-  .card img{display:block;width:100%;border-radius:4px;margin-bottom:6px}
-  .card .meta{position:absolute;left:10px;right:10px;bottom:6px;display:flex;justify-content:space-between;font-size:12px;color:rgba(31,26,23,.6)}
-  .card .lk{color:#e11d48;font-weight:800}
-  .card.hl{outline:4px solid #59b8ff;outline-offset:3px}
-  .grp{position:absolute;top:0;transform:translateX(-50%);background:rgba(0,0,0,.6);color:#fff;font-weight:800;font-size:clamp(13px,1.3vw,17px);padding:6px 12px;border-radius:999px;white-space:nowrap;transition:left .8s}
-  .card.menu{z-index:15;outline:3px solid #ff7a1a;outline-offset:3px}
-  .cmenu{display:flex;gap:6px;margin-top:8px}
-  .cm{flex:1;font:inherit;font-size:14px;font-weight:800;border:0;border-radius:8px;padding:9px 6px;min-height:40px;background:#ffe1ea;color:#9f1239;cursor:pointer}
-  .cm.del{background:#e11d48;color:#fff}
+  #puff{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
 
-  /* 평소: 아래에 '포스트잇 추가' 버튼만, 누르면 키패드가 올라옴 */
-  #addBar{position:fixed;left:0;right:calc(var(--camw) + 28px);bottom:calc(env(safe-area-inset-bottom) + 16px);display:flex;gap:12px;justify-content:center;z-index:4}
-  .btn.big{font-size:clamp(18px,2.2vw,26px);padding:16px 28px;min-height:64px;border-radius:16px}
-  body:not(.writing) #dock{display:none}
-  body.writing #addBar{display:none}
-  body:not(.writing) #view{height:calc(100% - 64px - var(--barh,150px))}
-  #dock{animation:slideup .25s ease-out}
-  @keyframes slideup{from{transform:translateY(40px);opacity:0}}
-  /* 입력 영역 */
-  #dock{position:fixed;left:0;right:calc(var(--camw) + 28px);bottom:0;height:44%;padding:10px 16px calc(env(safe-area-inset-bottom) + 12px);display:flex;flex-direction:column;gap:10px;z-index:4}
-  #inrow{display:flex;gap:8px;align-items:stretch}
-  #txt{flex:1;min-width:0;font:inherit;font-size:clamp(18px,2.2vw,28px);font-weight:700;color:var(--ink);background:var(--paper);border:0;border-radius:12px;padding:10px 14px;-webkit-user-select:text;user-select:text}
-  #pad{flex:1;display:grid;grid-template-columns:repeat(20,1fr);grid-template-rows:repeat(4,1fr);gap:6px;min-height:0}
-  #pad.off{display:none}
-  .k{font:inherit;font-size:clamp(16px,2.3vw,32px);font-weight:800;color:#fff;background:rgba(40,32,28,.82);border:2px solid rgba(255,255,255,.22);border-radius:14px;cursor:pointer;min-height:0;transition:transform .08s,background .1s}
-  .k.v{background:rgba(89,184,255,.35)}
-  .k.f{font-size:clamp(13px,1.6vw,22px);background:rgba(255,255,255,.12)}
-  .k.f.on{background:#ffd166;color:#3a2600}
-  .k.go{background:var(--accent);color:#2a1205}
-  .hov{outline:4px solid #ffd166;outline-offset:-2px}
-  .k.hov{transform:scale(1.3);z-index:2;box-shadow:0 6px 18px rgba(0,0,0,.5)}
-  .k.hov.press{transform:scale(1.05)}
-  .press{transform:scale(.92);background:#ffd166 !important;color:#3a2600 !important}
-
-  /* 포스트잇: 위에 그림(이모지), 아래에 또렷한 글자. 그림은 3D 캔버스(#puff)가 그 자리에 그림 */
-  #view{z-index:3} #puff{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
-  #dock,#addBar{z-index:5} #top{z-index:6} #cam{z-index:7}
-  .card{width:min(172px,21vw);min-height:0;padding:8px 10px 24px;text-align:center}
-  .card .pf{width:62px;height:62px;margin:0 auto 4px;font-size:46px;line-height:62px}
-  .card.photo .pf{width:100%;height:auto;aspect-ratio:1} .card.photo .pf img{width:100%;height:100%;object-fit:cover;border-radius:6px}
-  .card .tx{font-size:clamp(14px,1.35vw,17px);font-weight:800;line-height:1.3;color:#1f1a17;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
-  .card.heating{box-shadow:0 0 0 4px #ff9f1c,0 0 34px 8px rgba(255,120,20,.75)}
-  .card.scan{box-shadow:0 0 0 3px #7dd3fc,0 0 26px 6px rgba(125,211,252,.8)}
-  .card.landed{animation:land .6s cubic-bezier(.2,1.6,.4,1)}
-  @keyframes land{0%{filter:brightness(1.6)}40%{margin-top:-10px}100%{margin-top:0;filter:none}}
-  .steam{position:fixed;font-size:30px;pointer-events:none;z-index:45;animation:up 1.2s ease-out forwards}
-  /* 붙이는 모양 6종: 포스트잇·테이프·말풍선·줄노트·꼬리표·티켓 (색은 --paper 로 바뀜) */
-  .card{background:var(--paper,#fff6c7)}
-  .ds-note{border-radius:3px 3px 18px 3px}
-  .ds-tape{background:var(--paper,#fffdf7);border-radius:4px}
-  .ds-tape::before{content:"";position:absolute;left:50%;top:-11px;width:74px;height:22px;transform:translateX(-50%) rotate(-3deg);background:rgba(255,170,90,.75);border-left:2px dashed rgba(255,255,255,.7);border-right:2px dashed rgba(255,255,255,.7)}
-  .ds-bubble{background:var(--paper,#d9f2ff);border-radius:24px}
-  .ds-bubble::after{content:"";position:absolute;left:22px;bottom:-15px;border:9px solid transparent;border-top-color:var(--paper,#d9f2ff);border-left-color:var(--paper,#d9f2ff)}
-  .ds-memo{background:repeating-linear-gradient(0deg,transparent 0 21px,rgba(60,90,160,.16) 21px 22px),linear-gradient(90deg,transparent 0 16px,rgba(230,60,60,.45) 16px 17.5px,transparent 17.5px),var(--paper,#fdfdfb);border-radius:4px;padding-left:22px}
-  .ds-tag{background:var(--paper,#f1d9b5);border-radius:16px 16px 8px 8px;padding-top:22px}
-  .ds-tag::before{content:"";position:absolute;left:50%;top:7px;width:11px;height:11px;margin-left:-6px;border-radius:50%;background:#2b211b;box-shadow:0 0 0 3px rgba(255,255,255,.55)}
-  .ds-ticket{background:var(--paper,#ffe1ea);border-radius:12px}
-  .ds-ticket::before{content:"";position:absolute;inset:5px;border:2px dashed rgba(60,30,40,.3);border-radius:8px;pointer-events:none}
-  #styleRow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px;color:#e8d8ca}
-  #styleRow button{font:inherit;font-size:13px;color:#fff;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:5px 10px;min-height:32px}
-  #styleRow button.on{background:#ffd166;color:#3a2600;border-color:#ffd166}
-  /* 정리 계획·사진 가져오기 창 */
-  .modal{z-index:70} .cur{z-index:95}
-  .modal .box{max-height:92vh;overflow:auto}
-  #hint,.chip input,.srow input[type=text]{font:inherit;font-size:16px;color:#1f1a17;background:#fffdf6;border:0;border-radius:10px;padding:10px 12px;-webkit-user-select:text;user-select:text}
-  #hint{width:100%}
-  #hintChips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-  #hintChips button:not(.btn){font:inherit;font-size:14px;color:#fff;background:#3a302a;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:7px 12px;min-height:38px}
-  #planList{display:flex;flex-wrap:wrap;gap:8px}
-  .chip{display:flex;align-items:center;gap:2px;background:#fff6c7;border-radius:12px;padding:3px 4px 3px 3px}
-  .chip input{width:150px;background:transparent;font-weight:800;padding:8px}
-  .chip button{font:inherit;border:0;background:rgba(0,0,0,.12);border-radius:8px;width:30px;height:30px;color:#3a2600}
-  .chip.add{font:inherit;font-size:14px;font-weight:700;border:2px dashed rgba(255,255,255,.4);background:transparent;color:#fff;padding:8px 12px;border-radius:12px}
-  #scanPrev{max-width:200px;border-radius:8px;border:1px solid rgba(255,255,255,.3)}
-  #scanList{display:flex;flex-direction:column;gap:6px;max-height:34vh;overflow:auto}
-  .srow{display:flex;align-items:center;gap:8px} .srow input[type=checkbox]{width:22px;height:22px;flex:none} .srow input[type=text]{flex:1;min-width:0;padding:8px 10px} .srow span{font-size:12px;color:#bca994;width:36px;text-align:right}
-  .modal details{background:rgba(255,255,255,.05);border-radius:10px;padding:8px 10px} .modal summary{cursor:pointer;font-size:14px;color:#ffd166} .modal details p{margin:8px 0}
-  .btn:disabled{opacity:.45}
-  .badge{font-size:12px;font-weight:700;background:rgba(125,211,252,.18);border:1px solid rgba(125,211,252,.5);color:#cfefff;border-radius:999px;padding:4px 10px;white-space:nowrap}
-  .aionly{display:none} body.ai .aionly{display:inline-block}
-  #zoneBar{position:fixed;z-index:60;display:none;gap:4px;padding:6px;border-radius:14px;background:rgba(24,19,16,.96);border:1px solid rgba(255,255,255,.25);box-shadow:0 10px 30px rgba(0,0,0,.5)}
-  #zoneBar.on{display:flex}
-  #zoneBar button{font:inherit;font-size:15px;font-weight:700;height:44px;padding:0 12px;border:0;border-radius:10px;background:#3a302a;color:#fff;white-space:nowrap}
-  #zoneBar button.del{background:#e11d48}
-  #nameIn{font:inherit;font-size:18px;font-weight:800;width:100%;border:0;border-radius:10px;padding:12px;color:#1f1a17;background:#fffdf6;-webkit-user-select:text;user-select:text}
-  #draftN{font:inherit;font-size:16px;border-radius:10px;padding:8px 10px;border:0}
-  .slist{display:flex;flex-direction:column;gap:6px;max-height:34vh;overflow:auto}
-  #followList{display:flex;flex-wrap:wrap;gap:8px} .fchip{background:#fff6c7;color:#1f1a17;font-weight:800;border-radius:10px;padding:8px 12px}
-  /* 선택 상자: 모서리 점 4개(크기) + 아래 ↻ 점(회전) */
-  #sel{position:absolute;display:none;z-index:16;border:2px dashed #ff9a3c;border-radius:8px;pointer-events:none}
-  #sel.on{display:block}
-  #sel i{position:absolute;width:20px;height:20px;margin:-10px;border-radius:50%;background:#fff;border:3px solid #ff7a1a;box-shadow:0 2px 8px rgba(0,0,0,.5);pointer-events:auto;touch-action:none;font-style:normal}
-  #sel i::before{content:'';position:absolute;inset:-14px}                /* 손가락으로 잡기 쉽게 넓은 터치 범위 */
-  #sel .nw{left:0;top:0;cursor:nwse-resize} #sel .ne{left:100%;top:0;cursor:nesw-resize} #sel .sw{left:0;top:100%;cursor:nesw-resize} #sel .se{left:100%;top:100%;cursor:nwse-resize}
-  #sel b{position:absolute;left:50%;top:100%;width:2px;height:26px;margin-left:-1px;background:#ff9a3c}
-  #sel .rot{left:50%;top:calc(100% + 38px);width:28px;height:28px;margin:-14px;background:#ff7a1a;border-color:#fff;color:#fff;font-size:16px;font-weight:900;line-height:22px;text-align:center;cursor:grab}
-  #sel i.hov{transform:scale(1.35)}
-  .card.menu{outline:none!important}
-  .card .pf{position:relative}
-  .card .pf::after{content:'';position:absolute;left:10%;right:10%;bottom:-5px;height:14px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.34),transparent);opacity:0;transition:opacity 1.2s}
+  /* 메모(포스트잇) */
+  .card{position:absolute;width:min(168px,21vw);padding:10px 10px 24px;text-align:center;border-radius:3px;background:var(--paper,#fff6c7);color:#1d1c1a;touch-action:none;
+    box-shadow:0 1px 1px rgba(30,25,10,.10),0 10px 18px -8px rgba(30,25,10,.35);transform:translate(-50%,-50%) scale(var(--s,1)) rotate(var(--r,0deg));
+    transition:left .7s cubic-bezier(.2,.8,.2,1),top .7s cubic-bezier(.2,.8,.2,1),transform .2s;word-break:keep-all;overflow-wrap:anywhere}
+  .card.grab{transition:transform .15s;transform:translate(-50%,-50%) scale(calc(var(--s,1) * 1.06)) rotate(0deg);z-index:20;box-shadow:0 2px 2px rgba(30,25,10,.1),0 26px 36px -12px rgba(30,25,10,.45)}
+  .card.new{animation:drop .45s ease-out}
+  @keyframes drop{0%{transform:translate(-50%,-70%) scale(.9);opacity:0}}
+  .card .pf{position:relative;width:54px;height:54px;margin:0 auto 4px;font-size:40px;line-height:54px}
+  .card .pf::after{content:"";position:absolute;left:10%;right:10%;bottom:-5px;height:14px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.3),transparent);opacity:0;transition:opacity 1.2s}
   .card.puffed .pf::after{opacity:1}
-  /* 영역 가로·세로 손잡이 */
-  .ze,.zs{position:absolute;touch-action:none;display:flex;align-items:center;justify-content:center}
-  .ze{right:-9px;top:50%;width:18px;height:64px;margin-top:-32px;cursor:ew-resize} .zs{bottom:-9px;left:50%;height:18px;width:64px;margin-left:-32px;cursor:ns-resize}
-  .ze::after,.zs::after{content:'';border-radius:6px;background:var(--c);box-shadow:0 2px 8px rgba(0,0,0,.5)}
-  .ze::after{width:8px;height:48px} .zs::after{height:8px;width:48px}
-  .zn{cursor:text} .zn::after{content:' ✏️';font-size:.7em;opacity:.75}
-  /* 확대·축소 버튼, 미니맵 */
-  #zoomCtl.fold button:not(#zFold){display:none}
-  #zoomCtl{position:absolute;left:8px;bottom:8px;z-index:30;display:flex;gap:3px;padding:3px;border-radius:12px;background:rgba(24,19,16,.9);border:1px solid rgba(255,255,255,.2)}
-  #zoomCtl button{font:inherit;font-size:13px;font-weight:800;min-width:30px;height:30px;padding:0 6px;border:0;border-radius:8px;background:#3a302a;color:#fff}
-  #mini{position:absolute;left:8px;bottom:48px;opacity:.9;z-index:30;display:none;border-radius:10px;border:1px solid rgba(255,255,255,.35);box-shadow:0 6px 20px rgba(0,0,0,.5);touch-action:none;cursor:pointer}
-  #mini.on{display:block}
-  /* 메모 뽑기 패널 */
-  #drawPanel{position:fixed;left:50%;top:72px;transform:translateX(-50%);z-index:55;display:none;flex-direction:column;gap:8px;width:min(540px,94vw);padding:12px;border-radius:16px;background:rgba(24,19,16,.96);border:1px solid rgba(255,255,255,.25);box-shadow:0 12px 36px rgba(0,0,0,.55)}
-  #drawPanel.on{display:flex}
-  .dr{display:flex;gap:8px;flex-wrap:wrap} .dr>*{flex:1 1 auto}
-  #drawTopic,#drawZone{font:inherit;font-size:16px;min-width:0;border:0;border-radius:10px;padding:10px 12px;color:#1f1a17;background:#fffdf6;-webkit-user-select:text;user-select:text}
-  #drawClose{flex:0 0 auto} #drawAuto.on{background:#e11d48;color:#fff}
-  #drawStat{margin:0;font-size:13px;color:#d9c7b8}
-  /* 아이콘 고르기 */
-  #iconGrid{max-height:46vh;overflow:auto} .ih{font-size:13px;font-weight:800;color:#d9c7b8;margin:10px 0 4px}
-  .ig{display:flex;flex-wrap:wrap;gap:6px} .ig button{font-size:26px;width:48px;height:48px;border:0;border-radius:10px;background:#3a302a}
-  .ig button.hov,.ig button:hover{background:#ff7a1a}
-  /* 피드백 메모 */
-  #fbBtn{position:relative;background:#2b4a3a;border-color:#4ade80;white-space:nowrap} #fbBtn[data-n]:not([data-n=""])::after{content:attr(data-n);position:absolute;right:-6px;top:-6px;min-width:20px;height:20px;border-radius:10px;background:#ff7a1a;color:#fff;font-size:12px;font-weight:800;line-height:20px;text-align:center}
-  #fbIn{flex:1;min-width:0;font:inherit;font-size:16px;border:0;border-radius:10px;padding:11px 12px;color:#1f1a17;background:#fffdf6;-webkit-user-select:text;user-select:text}
-  #fbList{display:flex;flex-direction:column;gap:6px;max-height:38vh;overflow:auto} #fbCount{font-size:13px;color:#d9c7b8;font-weight:600}
-  .fbrow{display:flex;gap:8px;align-items:center;background:#2a221d;border-radius:10px;padding:8px 10px} .fbrow span{flex:1;font-size:14px;line-height:1.4;word-break:break-all;-webkit-user-select:text;user-select:text}
-  .fbrow small{color:#a8978a;font-size:11px;white-space:nowrap} .fbrow button{border:0;background:#3a302a;color:#fff;border-radius:8px;width:30px;height:30px;flex:none}
-  /* 포스트잇 도구 막대 */
-  /* 속성 패널: 고른 메모의 회전·크기·위치·색·모양 */
-  #cardBar{position:fixed;z-index:60;right:10px;top:72px;width:236px;max-height:calc(100% - 84px);overflow:auto;display:none;flex-direction:column;gap:6px;padding:10px;border-radius:14px;background:rgba(24,19,16,.96);border:1px solid rgba(255,255,255,.25);box-shadow:0 10px 30px rgba(0,0,0,.5)}
-  #cardBar.on{display:flex}
-  #cardBar .ph{display:flex;align-items:center;gap:6px} #cardBar .ph b{flex:1;font-size:14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-  #cardBar .pl{font-size:12px;color:#d9c7b8;margin-top:2px} #cardBar .pl span{color:#fff;font-weight:800}
-  #cardBar .pr{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
-  #cardBar button{font:inherit;font-size:13px;font-weight:800;min-width:32px;padding:0 7px;white-space:nowrap;height:32px;border:0;border-radius:9px;background:#3a302a;color:#fff;flex:1 1 auto}
-  #cardBar .ph button{flex:0 0 auto}
-  #cardBar input[type=range]{flex:1 1 60px;min-width:0;accent-color:#ff7a1a}
-  #pColors button{flex:0 0 auto;min-width:0;width:19px;height:19px;padding:0;border-radius:50%;border:2px solid transparent} #pColors button.on{border-color:#ff7a1a;box-shadow:0 0 0 2px #fff}
-  #pDesigns button{font-size:12px;height:30px;padding:0 6px} #pDesigns button.on{background:#ff7a1a}
-  #cardBar button.del{background:#e11d48}
-  @media (max-width:700px){ #cardBar{left:6px;right:6px;top:auto;bottom:6px;width:auto;max-height:46%} }
-  /* 영역 머리줄 버튼·크기 조절 손잡이 */
-  .zh{cursor:grab;touch-action:none} .zn{overflow:hidden;text-overflow:ellipsis;flex:1 1 0;min-width:0}
-  .zh span{margin-left:auto}
-  .zb{font:inherit;font-size:13px;font-weight:800;height:30px;padding:0 9px;white-space:nowrap;flex:none;border:0;border-radius:8px;background:rgba(0,0,0,.35);color:#fff;cursor:pointer}
-  .zin{font:inherit;font-size:16px;font-weight:800;width:9em;border:0;border-radius:8px;padding:4px 8px;color:#1f1a17;-webkit-user-select:text;user-select:text}
-  .zr{position:absolute;right:-2px;bottom:-2px;width:34px;height:34px;cursor:nwse-resize;touch-action:none;border-radius:0 0 18px 0;
-    background:linear-gradient(135deg,transparent 50%,var(--c) 50% 58%,transparent 58% 68%,var(--c) 68% 76%,transparent 76% 86%,var(--c) 86%)}
-  .zone.zgrab{box-shadow:0 0 0 3px var(--c),0 12px 36px rgba(0,0,0,.4)}
-  .card{touch-action:none}
-  /* 주제 영역(존) */
-  .zone{position:absolute;border-radius:18px;border:2px solid color-mix(in srgb,var(--c) 70%,transparent);background:color-mix(in srgb,var(--c) 16%,transparent);box-shadow:inset 0 0 40px color-mix(in srgb,var(--c) 14%,transparent)}
-  .zone.boom{animation:zoneIn .6s cubic-bezier(.2,1.5,.4,1) both}
-  @keyframes zoneIn{from{transform:scale(.6);opacity:0}}
-  .zh{position:absolute;left:10px;top:8px;right:10px;display:flex;align-items:center;gap:8px;font-size:clamp(15px,1.7vw,22px);font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .zh::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}
-  .zh span{font-size:.75em;background:var(--c);color:#1f1a17;border-radius:999px;padding:1px 9px}
-  /* 조작 버튼 줄 */
-  #addBar{flex-wrap:wrap;gap:8px;padding:0 12px}
-  #tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
-  #tools .btn{min-height:44px;font-size:clamp(13px,1.3vw,16px);padding:8px 11px}
-  /* ✨ AI 정리 쇼 */
-  #aiShow{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .4s;background:radial-gradient(circle at 50% 40%,rgba(70,60,200,.28),rgba(10,8,30,.6) 70%)}
-  #aiShow.on{opacity:1}
-  #aiMsg{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 118px);transform:translateX(-50%);z-index:40;font-size:clamp(17px,2.2vw,28px);font-weight:800;white-space:nowrap;background:rgba(20,16,40,.86);padding:10px 22px;border-radius:999px;border:1px solid rgba(125,211,252,.5);opacity:0;transition:opacity .3s;pointer-events:none}
-  #aiShow.on ~ #aiMsg{opacity:1}
-  #aiScan{position:absolute;left:0;right:0;height:3px;top:0;background:linear-gradient(90deg,transparent,#7dd3fc,transparent);box-shadow:0 0 18px 4px rgba(125,211,252,.7);animation:scan 1.6s ease-in-out infinite}
-  @keyframes scan{50%{top:86%}}
-  /* 손 커서 */
-  .cur{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border:4px solid #fff;border-radius:50%;pointer-events:none;z-index:50;display:none;box-shadow:0 0 0 2px rgba(0,0,0,.35)}
-  .cur{background:conic-gradient(#ffd166 calc(var(--p,0) * 360deg), transparent 0);width:38px;height:38px;margin:-19px 0 0 -19px}
-  .cur.pinch{background:#ffd166;border-color:#ffd166}
+  .card.photo .pf{width:100%;height:auto;aspect-ratio:1} .card.photo .pf img{width:100%;height:100%;object-fit:cover;border-radius:3px}
+  .card .tx{font-size:clamp(13px,1.25vw,16px);font-weight:700;line-height:1.35;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+  .card .meta{position:absolute;left:9px;right:9px;bottom:5px;display:flex;justify-content:space-between;font-size:11px;color:rgba(29,28,26,.5)}
+  .card .lk{color:#d92d5b;font-weight:800}
+  .card.hl{outline:3px solid var(--accent);outline-offset:3px}
+  .card.menu{z-index:15}
+  .card.scan{box-shadow:0 0 0 3px var(--accent),0 0 22px 4px color-mix(in srgb,var(--accent) 55%,transparent)}
+  .card.landed{animation:land .5s ease-out}
+  @keyframes land{0%{filter:brightness(1.25)}}
+  /* 모양 6종 */
+  .ds-note{border-radius:3px 3px 16px 3px}
+  .ds-tape::before{content:"";position:absolute;left:50%;top:-9px;width:66px;height:18px;transform:translateX(-50%) rotate(-2deg);background:rgba(255,255,255,.55);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+  .ds-bubble{border-radius:20px}
+  .ds-bubble::after{content:"";position:absolute;left:22px;bottom:-14px;border:8px solid transparent;border-top-color:var(--paper,#d9f2ff);border-left-color:var(--paper,#d9f2ff)}
+  .ds-memo{background:repeating-linear-gradient(0deg,transparent 0 21px,rgba(60,90,160,.14) 21px 22px),var(--paper,#fdfdfb);border-left:4px solid rgba(214,74,74,.55)}
+  .ds-tag{border-radius:14px 14px 6px 6px;padding-top:22px}
+  .ds-tag::before{content:"";position:absolute;left:50%;top:7px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--canvas);box-shadow:inset 0 1px 2px rgba(0,0,0,.35)}
+  .ds-ticket{border-radius:10px}
+  .ds-ticket::before{content:"";position:absolute;inset:5px;border:1.5px dashed rgba(40,30,30,.28);border-radius:7px;pointer-events:none}
+  /* 선택 상자: 모서리 점 4개(크기) + 아래 점(회전) */
+  #sel{position:absolute;display:none;z-index:16;border:1.5px solid var(--accent);border-radius:4px;pointer-events:none}
+  #sel.on{display:block}
+  #sel i{position:absolute;width:14px;height:14px;margin:-7px;border-radius:4px;background:#fff;border:2px solid var(--accent);pointer-events:auto;touch-action:none;font-style:normal}
+  #sel i::before{content:"";position:absolute;inset:-16px}
+  #sel .nw{left:0;top:0;cursor:nwse-resize} #sel .ne{left:100%;top:0;cursor:nesw-resize} #sel .sw{left:0;top:100%;cursor:nesw-resize} #sel .se{left:100%;top:100%;cursor:nwse-resize}
+  #sel b{position:absolute;left:50%;top:100%;width:1.5px;height:22px;margin-left:-1px;background:var(--accent)}
+  #sel .rot{left:50%;top:calc(100% + 34px);width:24px;height:24px;margin:-12px;border-radius:50%;background:var(--accent);border-color:#fff;color:#fff;font-size:14px;font-weight:900;line-height:20px;text-align:center;cursor:grab}
+  #sel i.hov{transform:scale(1.4)}
 
-  /* 알림·모달·촬영 */
-  #toast{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);background:rgba(0,0,0,.8);padding:14px 22px;border-radius:14px;font-size:20px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60;text-align:center}
-  #toast.on{opacity:1}
-  #guide{position:fixed;left:50%;top:40%;width:min(40vh,60vw);aspect-ratio:1;transform:translate(-50%,-50%);border:5px dashed #ffd166;border-radius:16px;display:none;z-index:30;place-items:center;font-size:90px;font-weight:900;text-shadow:0 4px 20px rgba(0,0,0,.6)}
-  #guide.on{display:grid}
-  #guide small{position:absolute;bottom:-44px;font-size:16px;font-weight:700;white-space:nowrap}
-  .modal{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;place-items:center;z-index:70;padding:16px}
+  /* 영역(섹션) */
+  .zone{position:absolute;border-radius:14px;border:1.5px solid color-mix(in srgb,var(--c) 55%,transparent);background:color-mix(in srgb,var(--c) 9%,var(--panel));box-shadow:0 1px 2px rgba(24,22,18,.05)}
+  body[data-tone="cork"] .zone{background:color-mix(in srgb,var(--c) 14%,rgba(255,250,243,.82))}
+  .zone.boom{animation:zoneIn .45s ease-out both} @keyframes zoneIn{from{transform:scale(.94);opacity:0}}
+  .zone.zgrab{box-shadow:0 0 0 2px var(--c),var(--shadow)}
+  .zh{position:absolute;left:8px;top:8px;right:8px;display:flex;align-items:center;gap:6px;font-size:clamp(13px,1.3vw,16px);font-weight:700;white-space:nowrap;cursor:grab;touch-action:none}
+  .zn{background:var(--c);color:#fff;border-radius:8px;padding:4px 10px;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;min-width:0;cursor:text}
+  .zh span:not(.zn){margin-left:auto;font-size:12px;font-weight:700;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:1px 8px}
+  .zb{font-size:12px;font-weight:600;height:26px;padding:0 8px;white-space:nowrap;flex:none;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--ink)}
+  .zin{font-size:15px;font-weight:700;width:9em;border:1px solid var(--line);border-radius:8px;padding:4px 8px;color:var(--ink);background:var(--panel);-webkit-user-select:text;user-select:text}
+  .zr{position:absolute;right:-6px;bottom:-6px;width:16px;height:16px;border-radius:5px;background:#fff;border:2px solid var(--c);cursor:nwse-resize;touch-action:none}
+  .zr::before,.ze::before,.zs::before{content:"";position:absolute;inset:-12px}
+  .ze,.zs{position:absolute;touch-action:none;display:flex;align-items:center;justify-content:center}
+  .ze{right:-8px;top:50%;width:16px;height:56px;margin-top:-28px;cursor:ew-resize} .zs{bottom:-8px;left:50%;height:16px;width:56px;margin-left:-28px;cursor:ns-resize}
+  .ze::after,.zs::after{content:"";border-radius:4px;background:var(--c)} .ze::after{width:5px;height:36px} .zs::after{height:5px;width:36px}
+  #zoneBar{position:fixed;z-index:60;display:none;gap:2px;padding:4px;border-radius:12px;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow)}
+  #zoneBar.on{display:flex}
+  #zoneBar button{font-size:13px;font-weight:600;height:36px;padding:0 11px;border:0;border-radius:8px;background:transparent;white-space:nowrap} #zoneBar button:hover{background:var(--soft)}
+  #zoneBar button.del{color:var(--danger)}
+
+  /* 확대·축소, 미니맵 (작게) */
+  #zoomCtl{position:absolute;left:8px;bottom:8px;z-index:30;display:flex;gap:0;padding:2px;border-radius:8px;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow)}
+  #zoomCtl button{font-size:11px;font-weight:700;min-width:22px;height:22px;padding:0 4px;border:0;border-radius:6px;background:transparent;color:var(--ink)} #zoomCtl button:hover{background:var(--soft)}
+  #zoomCtl.fold button:not(#zFold){display:none}
+  #mini{position:absolute;left:8px;bottom:38px;z-index:30;display:none;border-radius:6px;border:1px solid var(--line);box-shadow:var(--shadow);touch-action:none;cursor:pointer}
+  #mini.on{display:block}
+
+  /* 아래 도구 막대 */
+  #addBar{position:fixed;left:12px;right:calc(var(--camw) + 28px);bottom:calc(env(safe-area-inset-bottom) + 14px);display:flex;justify-content:center;z-index:5;pointer-events:none}
+  #barPill{pointer-events:auto;display:flex;align-items:center;gap:4px;max-width:100%;overflow-x:auto;scrollbar-width:none;touch-action:pan-x;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:6px;box-shadow:var(--shadow)}
+  #barPill::-webkit-scrollbar{display:none}
+  #barPill .btn{flex:none;min-height:42px;border-color:transparent;padding:8px 12px}
+  #barPill .btn.pri{padding:8px 16px}
+  #barPill .ai{color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--panel))}
+  #barPill .ai:hover{background:color-mix(in srgb,var(--accent) 18%,var(--panel))}
+  #tools{display:flex;align-items:center;gap:2px;flex:none}
+  #tools .sep{width:1px;height:24px;background:var(--line);margin:0 4px;flex:none}
+  body:not(.writing) #dock{display:none} body.writing #addBar{display:none}
+
+  /* 글 입력 + 공중 키패드 */
+  #dock{position:fixed;left:0;right:calc(var(--camw) + 28px);bottom:0;height:44%;padding:10px 14px calc(env(safe-area-inset-bottom) + 12px);display:flex;flex-direction:column;gap:8px;z-index:5;background:var(--panel);border-top:1px solid var(--line);border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(24,22,18,.12);animation:slideup .22s ease-out}
+  @keyframes slideup{from{transform:translateY(30px);opacity:0}}
+  #inrow{display:flex;gap:6px;align-items:stretch}
+  #txt{flex:1;min-width:0;font:inherit;font-size:clamp(17px,2vw,24px);font-weight:700;color:#1d1c1a;background:var(--paper);border:1px solid rgba(0,0,0,.08);border-radius:10px;padding:9px 14px;-webkit-user-select:text;user-select:text}
+  #postBtn{display:none}                                   /* 붙이기는 키패드 오른쪽 아래 한 곳에만 */
+  #styleRow{display:flex;gap:4px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+  #styleRow button{font-size:12px;font-weight:600;background:var(--soft);border:1px solid transparent;border-radius:999px;padding:4px 10px;min-height:28px}
+  #styleRow button.on{background:var(--ink);color:var(--panel)}
+  #pad{flex:1;display:grid;grid-template-columns:repeat(20,1fr);grid-template-rows:repeat(4,1fr);gap:5px;min-height:0}
+  #pad.off{display:none}
+  .k{font-size:clamp(15px,2.1vw,28px);font-weight:700;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-bottom-width:2px;border-radius:10px;min-height:0;transition:transform .08s,background .1s}
+  .k.v{background:color-mix(in srgb,var(--accent) 13%,var(--panel));border-color:color-mix(in srgb,var(--accent) 25%,var(--line))}
+  .k.f{font-size:clamp(12px,1.4vw,18px);color:var(--muted)}
+  .k.f.on{background:var(--ink);color:var(--panel)}
+  .k.go{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .k.hov{transform:scale(1.25);z-index:2;box-shadow:var(--shadow)}
+  .k.hov.press{transform:scale(1.05)}
+
+  /* 떠 있는 패널: 메모 뽑기, 속성 */
+  #drawPanel{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:55;display:none;flex-direction:column;gap:8px;width:min(520px,94vw);padding:12px;border-radius:14px;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow)}
+  #drawPanel.on{display:flex}
+  .dr{display:flex;gap:6px;flex-wrap:wrap} .dr>*{flex:1 1 auto}
+  #drawClose{flex:0 0 auto} #drawAuto.on{background:var(--danger);border-color:var(--danger);color:#fff}
+  #drawStat{margin:0;font-size:12px;color:var(--muted)}
+  input[type=text],input:not([type]),select,textarea{font:inherit;font-size:15px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 12px;min-width:0;-webkit-user-select:text;user-select:text}
+  #cardBar{position:fixed;z-index:60;right:10px;top:68px;width:228px;max-height:calc(100% - 80px);overflow:auto;display:none;flex-direction:column;gap:6px;padding:10px;border-radius:14px;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow)}
+  #cardBar.on{display:flex}
+  #cardBar .ph{display:flex;align-items:center;gap:4px} #cardBar .ph b{flex:1;font-size:13px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  #cardBar .pl{font-size:11px;font-weight:600;color:var(--muted);margin-top:4px;letter-spacing:.02em} #cardBar .pl span{color:var(--ink)}
+  #cardBar .pr{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+  #cardBar button{font-size:12px;font-weight:600;min-width:30px;padding:0 7px;white-space:nowrap;height:30px;border:1px solid var(--line);border-radius:8px;background:var(--panel);flex:1 1 auto} #cardBar button:hover{background:var(--soft)}
+  #cardBar .ph button{flex:0 0 auto;border-color:transparent}
+  #cardBar input[type=range]{flex:1 1 60px;min-width:0;accent-color:var(--accent);padding:0;border:0}
+  #pColors button{flex:0 0 auto;min-width:0;width:20px;height:20px;padding:0;border-radius:50%;border:1px solid rgba(0,0,0,.15)} #pColors button.on{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--accent)}
+  #pDesigns button{font-size:11px;height:28px;padding:0 6px} #pDesigns button.on{background:var(--ink);border-color:var(--ink);color:var(--panel)}
+  #cardBar button.del{color:var(--danger)}
+
+  /* 창(모달) */
+  .modal{position:fixed;inset:0;background:rgba(24,22,18,.38);display:none;place-items:center;z-index:70;padding:16px}
   .modal.on{display:grid}
-  .modal .box{background:#231d19;border-radius:16px;padding:18px;width:min(720px,94vw);display:flex;flex-direction:column;gap:10px}
-  .modal h2{margin:0;font-size:19px}
-  .modal p{margin:0;color:#d9c7b8;font-size:14px;line-height:1.5}
-  .modal textarea{width:100%;height:min(46vh,360px);font:inherit;font-size:14px;color:#1f1a17;background:#fffdf6;border:0;border-radius:10px;padding:12px;-webkit-user-select:text;user-select:text}
-  .modal .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
-  .heart{position:fixed;font-size:34px;pointer-events:none;z-index:40;animation:up 1.2s ease-out forwards}
+  .modal .box{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:18px;width:min(680px,94vw);max-height:92vh;overflow:auto;display:flex;flex-direction:column;gap:10px;box-shadow:0 24px 60px rgba(24,22,18,.25)}
+  .modal h2{margin:0;font-size:17px;font-weight:700;text-wrap:balance} .modal h2 small{font-size:12px;color:var(--muted);font-weight:600}
+  .modal p{margin:0;color:var(--muted);font-size:13px;line-height:1.55}
+  .modal textarea{width:100%;height:min(46vh,360px);font-size:14px}
+  .modal .row{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;align-items:center}
+  .modal details{background:var(--soft);border-radius:10px;padding:8px 10px} .modal summary{cursor:pointer;font-size:13px;font-weight:600} .modal details p{margin:8px 0}
+  #hint,#nameIn{width:100%} #nameIn{font-size:17px;font-weight:700}
+  #hintChips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  #hintChips button:not(.btn){font-size:13px;font-weight:600;background:var(--soft);border:1px solid transparent;border-radius:999px;padding:6px 12px;min-height:34px}
+  #planList,#followList{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{display:flex;align-items:center;gap:2px;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:2px 3px 2px 2px}
+  .chip input{width:150px;background:transparent;border:0;font-weight:700;padding:7px 8px}
+  .chip button{border:0;background:transparent;border-radius:7px;width:28px;height:28px;color:var(--muted)} .chip button:hover{background:var(--line)}
+  .chip.add{font-size:13px;font-weight:600;border:1.5px dashed var(--line);background:transparent;color:var(--muted);padding:8px 12px}
+  .fchip{background:var(--soft);border:1px solid var(--line);font-weight:700;border-radius:10px;padding:7px 12px;font-size:14px}
+  #scanPrev{max-width:200px;border-radius:8px;border:1px solid var(--line)}
+  #scanList,.slist{display:flex;flex-direction:column;gap:6px;max-height:34vh;overflow:auto}
+  .srow{display:flex;align-items:center;gap:8px} .srow input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:var(--accent)} .srow input[type=text]{flex:1;min-width:0;padding:8px 10px} .srow span{font-size:12px;color:var(--muted);width:36px;text-align:right}
+  #iconGrid{max-height:46vh;overflow:auto} .ih{font-size:12px;font-weight:700;color:var(--muted);margin:10px 0 4px}
+  .ig{display:flex;flex-wrap:wrap;gap:4px} .ig button{font-size:24px;width:44px;height:44px;border:1px solid transparent;border-radius:10px;background:var(--soft)} .ig button.hov,.ig button:hover{border-color:var(--accent)}
+  #fbIn{flex:1} #fbList,#histList{display:flex;flex-direction:column;gap:4px;max-height:44vh;overflow:auto}
+  .fbrow,.hrow{display:flex;gap:8px;align-items:center;background:var(--soft);border-radius:10px;padding:7px 10px;font-size:13px}
+  .fbrow span,.hrow span{flex:1;line-height:1.4;word-break:break-all;-webkit-user-select:text;user-select:text}
+  .fbrow small,.hrow small{color:var(--muted);font-size:11px;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .fbrow button,.hrow button{border:1px solid var(--line);background:var(--panel);border-radius:8px;height:28px;padding:0 9px;font-size:12px;font-weight:600;flex:none}
+  .hrow.cur{background:color-mix(in srgb,var(--accent) 12%,var(--panel));font-weight:700} .hrow.fut{opacity:.55} .hrow em{font-style:normal;font-size:11px;font-weight:700;color:var(--accent)}
+
+  /* 알림·연출 */
+  #toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);max-width:92vw;background:var(--ink);color:var(--panel);padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;line-height:1.45;white-space:pre-line;opacity:0;transition:opacity .2s;pointer-events:none;z-index:80;text-align:center;box-shadow:var(--shadow)}
+  #toast.on{opacity:1}
+  #aiShow{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .4s;background:color-mix(in srgb,var(--accent) 9%,transparent)}
+  #aiShow.on{opacity:1}
+  #aiScan{position:absolute;left:0;right:0;height:2px;top:0;background:linear-gradient(90deg,transparent,var(--accent),transparent);box-shadow:0 0 16px 3px color-mix(in srgb,var(--accent) 50%,transparent);animation:scan 1.6s ease-in-out infinite}
+  @keyframes scan{50%{top:86%}}
+  #aiMsg{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 96px);transform:translateX(-50%);z-index:40;max-width:92vw;font-size:clamp(14px,1.6vw,18px);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--panel);color:var(--ink);padding:9px 18px;border-radius:999px;border:1px solid var(--accent);box-shadow:var(--shadow);opacity:0;transition:opacity .3s;pointer-events:none}
+  #aiShow.on ~ #aiMsg{opacity:1}
+  .cur{position:fixed;left:0;top:0;width:36px;height:36px;margin:-18px 0 0 -18px;border:3px solid var(--accent);border-radius:50%;pointer-events:none;z-index:95;display:none;box-shadow:0 0 0 2px rgba(255,255,255,.8);background:conic-gradient(color-mix(in srgb,var(--accent) 55%,transparent) calc(var(--p,0) * 360deg),transparent 0)}
+  .cur.pinch{background:var(--accent)}
+  #guide{position:fixed;left:50%;top:40%;width:min(40vh,60vw);aspect-ratio:1;transform:translate(-50%,-50%);border:3px dashed var(--accent);border-radius:16px;display:none;z-index:30;place-items:center;font-size:90px;font-weight:900;color:var(--accent)}
+  #guide.on{display:grid} #guide small{position:absolute;bottom:-40px;font-size:14px;font-weight:700;white-space:nowrap;color:var(--ink)}
+  .heart,.steam{position:fixed;font-size:30px;pointer-events:none;z-index:45;animation:up 1.2s ease-out forwards}
   @keyframes up{to{transform:translateY(-140px) scale(1.4);opacity:0}}
 
-  #start{position:fixed;inset:0;background:#1a1512;display:grid;place-items:center;text-align:center;padding:24px;z-index:90}
-  #start h2{font-size:30px;margin:0 0 10px}
-  #start p{color:#d9c7b8;line-height:1.7;margin:0 0 20px}
-  #start .btn{display:block;margin:10px auto 0;width:min(320px,86vw);font-size:18px;padding:15px}
-  #startMsg{margin-top:14px;color:#ffd166;white-space:pre-line;min-height:1.4em}
-  /* 세로 화면(폰·세로 아이패드): 카메라 창은 오른쪽 위 작게, 입력 영역은 전체 폭 */
+  /* 시작·보드 설정 화면 */
+  #start{position:fixed;inset:0;background-color:var(--canvas);background-image:radial-gradient(var(--dot) 1.2px,transparent 1.3px);background-size:22px 22px;display:grid;place-items:center;padding:16px;z-index:90;overflow:auto}
+  .sbox{width:min(640px,100%);background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:12px;box-shadow:0 24px 60px rgba(24,22,18,.18)}
+  .shead{display:flex;align-items:center;gap:12px} .shead .logo{width:34px;height:34px;border-radius:10px;margin:0} .shead .logo::after{width:15px;height:15px;border-radius:5px}
+  .shead h2{margin:0;font-size:22px;font-weight:800} .shead p{margin:2px 0 0;font-size:13px;color:var(--muted)}
+  .slabel{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.02em;margin-top:4px}
+  #bName{width:100%;font-size:17px;font-weight:700}
+  .opts{display:flex;flex-wrap:wrap;gap:6px}
+  .opt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:9px 12px;flex:1 1 150px;min-width:0}
+  .opt b{font-size:14px;font-weight:700} .opt small{font-size:12px;color:var(--muted)}
+  .opt.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--panel))}
+  #bTones .opt{flex-direction:row;align-items:center;gap:8px;flex:1 1 110px} #bTones .opt i{width:22px;height:22px;border-radius:7px;border:3px solid;flex:none}
+  .sgo{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px} .sgo .btn{flex:1 1 180px;min-height:46px;font-size:15px}
+  #setupOk,#setupCancel{display:none} #start.setup #setupOk,#start.setup #setupCancel{display:inline-flex} #start.setup #startBtn,#start.setup #noCamBtn{display:none}
+  #startMsg{color:var(--danger);font-size:13px;white-space:pre-line;min-height:1.2em}
+  #start details{font-size:13px;color:var(--muted);line-height:1.7} #start summary{cursor:pointer;font-weight:600;color:var(--ink)} #start ul{margin:6px 0 0;padding-left:18px}
+
+  .camonly{display:none!important} body.cam .camonly{display:inline-flex!important}
+  .glist{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.5} .glist li{background:var(--soft);border-radius:10px;padding:8px 12px} .glist b{display:inline-block;min-width:92px;color:var(--accent)}
+  /* 세로 화면: 카메라 창은 위쪽에 작게 */
   @media (orientation:portrait){
     :root{--camw:min(34vw,240px)}
     #cam{top:calc(env(safe-area-inset-top) + 64px);bottom:auto;aspect-ratio:3/4}
-    #dock{right:0}
-    #view{right:calc(var(--camw) + 20px)}
-    #addBar{right:0}
+    #dock{right:0} #addBar{right:12px}
   }
   @media (max-width:700px){
-    #top h1{font-size:17px} #top .cnt{display:none} #top .btn{font-size:13px;padding:8px 10px;min-height:38px}
-    #view{top:58px;height:calc(50% - 58px)} #dock{height:50%;padding:8px}
-    .card{width:30vw;padding:8px 8px 22px;font-size:12px}
-    #pad{gap:5px} .k{border-radius:10px}
-    #inrow .btn{font-size:13px;padding:8px 9px}
-    #inrow{flex-wrap:wrap} #txt{flex:1 1 100%;font-size:17px;padding:8px 12px}
-    .lb{display:none}
-    #top{gap:6px;padding-left:10px;padding-right:10px} #top h1{font-size:16px;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
-    #camStat{font-size:10px} #camStat span{padding:2px 6px} #engBtn{font-size:10px;padding:2px 6px}
-    .k{font-size:17px;border-radius:8px} #pad{gap:3px}
-    /* 좁은 화면: 보드를 화면 전체 폭으로 쓰고(카메라 창은 위에 작게 겹침), 아래 버튼은 옆으로 미는 한 줄 */
     :root{--camw:26vw}
-    #view{right:0}
-    #addBar{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;gap:6px;padding:0 8px;touch-action:pan-x;scrollbar-width:none}
-    #addBar::-webkit-scrollbar{display:none}
-    #tools{flex-wrap:nowrap;gap:6px;flex:0 0 auto}
-    .btn.big{font-size:15px;padding:8px 14px;border-radius:12px;flex:0 0 auto;white-space:nowrap}
-    #tools .btn{flex:0 0 auto}
-    #addBar{bottom:calc(env(safe-area-inset-bottom) + 8px)} .btn.big{min-height:46px} #tools .btn{min-height:46px}
-    #cardBar{max-height:40%;gap:5px;padding:8px} #cardBar .pl,#cardBar .pos{display:none}   /* 좁은 화면: 위치는 끌어서, 이름표는 생략 */
+    #top{gap:6px;padding-left:8px;padding-right:8px} #boardName{font-size:14px;max-width:30vw;padding:6px 4px} #saveStat,#cnt,.pill .lb{display:none}
+    #view{top:58px;height:calc(50% - 58px)} #dock{height:50%;padding:8px}
+    .card{width:30vw;padding:8px 8px 22px}
+    #addBar{left:6px;right:6px;bottom:calc(env(safe-area-inset-bottom) + 8px);justify-content:flex-start}
+    #tools .lb{display:none} #tools .ai .lb{display:inline}
+    #inrow{flex-wrap:wrap} #txt{flex:1 1 100%;font-size:17px;padding:8px 12px} #inrow .btn{flex:1;font-size:13px;padding:6px 8px}
+    .k{font-size:17px;border-radius:8px} #pad{gap:3px}
+    #camStat{font-size:10px} #camStat span{padding:2px 6px}
+    #cardBar{left:6px;right:6px;top:auto;bottom:6px;width:auto;max-height:40%;gap:5px;padding:8px} #cardBar .pl,#cardBar .pos{display:none}
+    .sbox{padding:16px}
   }
-  /* 가로로 눕힌 폰(높이가 낮은 화면): 위·아래 막대를 얇게 해서 보드를 최대한 넓게 */
+  /* 가로로 눕힌 폰(높이가 낮은 화면) */
   @media (max-height:520px){
     :root{--camw:min(20vw,200px)}
-    #top{padding-top:calc(env(safe-area-inset-top) + 4px);padding-bottom:4px;gap:6px} #top h1{font-size:15px} #top .cnt{display:none} #top .btn{font-size:12px;padding:5px 9px;min-height:32px}
-    #view{top:44px} body:not(.writing) #view{height:calc(100% - 44px - var(--barh,64px))}
-    #addBar{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;gap:6px;padding:0 8px;touch-action:pan-x;scrollbar-width:none}
-    #addBar::-webkit-scrollbar{display:none}
-    #tools{flex-wrap:nowrap;gap:6px;flex:0 0 auto}
-    .btn.big{font-size:15px;padding:8px 14px;border-radius:12px;flex:0 0 auto;white-space:nowrap}
-    #tools .btn{flex:0 0 auto}
-    #addBar{bottom:calc(env(safe-area-inset-bottom) + 6px);right:calc(var(--camw) + 20px)} .btn.big{min-height:40px} #tools .btn{min-height:40px}
-    body.writing #view{height:calc(34% - 44px)} #dock{height:66%;padding:6px 10px;gap:5px}
+    #top{padding-top:calc(env(safe-area-inset-top) + 4px)} .pill .btn{min-height:30px;padding:4px 8px} #saveStat,#cnt{display:none}
+    #view{top:46px} body:not(.writing) #view{height:calc(100% - 46px - var(--barh,64px))}
+    #addBar{bottom:calc(env(safe-area-inset-bottom) + 6px);left:6px;right:calc(var(--camw) + 20px);justify-content:flex-start} #barPill{padding:4px} #barPill .btn{min-height:36px}
+    body.writing #view{height:calc(34% - 46px)} #dock{height:66%;padding:6px 10px;gap:5px}
     #pad{gap:3px} .k{font-size:15px;border-radius:8px}
     #cardBar{left:auto;right:6px;top:48px;bottom:auto;width:212px;max-height:calc(100% - 54px)}
-    .card{width:min(150px,19vw);font-size:12px}
-    #start{overflow:auto;padding:10px} #start h2{font-size:22px;margin-bottom:4px} #start p{margin-bottom:8px;line-height:1.4} #start .btn{padding:10px;margin-top:6px}
+    .card{width:min(150px,19vw)}
+    .sbox{padding:14px;gap:8px} .opt small{display:none}
   }
+  @media (prefers-reduced-motion:reduce){ *{animation-duration:.01ms!important;transition-duration:.01ms!important} }
 </style>
 </head>
 <body>
 <div id="cam"><video id="video" playsinline muted autoplay></video><canvas id="bones"></canvas>
-  <div id="camTop"><button id="flipBtn" title="앞/뒤 카메라">🔄 카메라</button><button id="sizeBtn" title="창 크기">⤢</button></div>
+  <div id="camTop"><button id="flipBtn" title="앞/뒤 카메라">카메라 전환</button><button id="sizeBtn" title="창 크기">⤢</button></div>
   <div id="camStat"><span id="statTxt">준비 중</span><button id="engBtn">엔진 전환</button></div></div>
 
 <div id="top">
-  <h1>💡 Copilot 아이디어 월</h1>
-  <span class="cnt" id="cnt"></span><span class="badge aionly" id="aiBadge">🤖 Claude Opus 연결</span><span class="badge" id="peerBadge" style="display:none"></span>
+  <div class="pill"><span class="logo"></span><button id="boardName" data-hk title="보드 이름·유형·디자인 톤 바꾸기">아이디어 월</button><span id="saveStat">저장됨</span><span id="cnt"></span></div>
+  <span class="badge aionly" id="aiBadge">Claude Opus 연결</span><span class="badge" id="peerBadge" style="display:none"></span>
   <span class="sp"></span>
-  <button class="btn" data-hk id="fbBtn">💬 피드백</button>
-  <button class="btn" data-hk id="toCopilot">🤖<span class="lb"> Copilot에 보내기</span></button>
-  <button class="btn" data-hk id="fromCopilot">📥<span class="lb"> 정리 결과 붙이기</span></button>
-  <button class="btn" id="csvBtn">💾<span class="lb"> CSV</span></button>
+  <div class="pill">
+    <button class="btn" data-hk data-ic="undo" id="undoBtn" title="되돌리기 (Ctrl+Z)"><span class="lb">되돌리기</span></button>
+    <button class="btn" data-hk data-ic="redo" id="redoBtn" title="다시 하기 (Ctrl+Shift+Z)"></button>
+    <button class="btn" data-hk data-ic="history" id="histBtn" title="작업 이력"><span class="lb">이력</span></button>
+    <span class="sep"></span>
+    <button class="btn camonly" data-hk id="infoBtn" title="손 제스처 사용법">ⓘ</button>
+    <button class="btn" data-hk data-ic="chat" id="fbBtn" title="피드백 남기기"><span class="lb">피드백</span></button>
+    <button class="btn" data-ic="download" id="csvBtn" title="CSV로 내보내기"><span class="lb">내보내기</span></button>
+  </div>
 </div>
+<div hidden><button id="toCopilot"></button><button id="fromCopilot"></button><button id="planCopilot"></button><button id="resetBtn"></button></div>
 
 <div id="view"><div id="wall"></div>
   <canvas id="mini" title="미니맵: 눌러서 이동"></canvas>
@@ -313,79 +305,80 @@
 </div>
 <canvas id="puff"></canvas>
 
-<div id="addBar">
-  <button class="btn pri big" data-hk id="addBtn">＋ 포스트잇 추가</button>
-  <button class="btn big" data-hk id="snapBtn2">📷<span class="lb"> 찍어서 추가</span></button>
+<div id="addBar"><div id="barPill">
+  <button class="btn pri" data-hk data-ic="plus" id="addBtn">메모 추가</button>
+  <button class="btn" data-hk data-ic="camera" id="snapBtn2" title="사진에서 글자를 읽어 추가"><span class="lb">사진으로 추가</span></button>
   <div id="tools">
-    <button class="btn pri" data-hk id="draftBtn">🪄 AI 메모 생성</button>
-    <button class="btn pri" data-hk id="aiBtn">✨ AI 분류</button>
-    <button class="btn" data-hk id="scatterBtn">🌬<span class="lb"> 흩어놓기</span></button>
-    <button class="btn" data-hk id="puffBtn">🍿<span class="lb"> 부풀리기</span></button>
-    <button class="btn" data-hk id="sampleBtn">🎲<span class="lb"> 메모 뽑기</span></button>
-    <button class="btn" data-hk id="zoneAddBtn">▦<span class="lb"> 영역 추가</span></button>
-    <button class="btn" data-hk id="iconBtn">🖼<span class="lb"> AI 아이콘</span></button>
-    <button class="btn" data-hk id="resetBtn">↺<span class="lb"> 초기화</span></button>
+    <span class="sep"></span>
+    <button class="btn ai" data-hk data-ic="spark" id="draftBtn"><span class="lb">AI 메모 생성</span></button>
+    <button class="btn ai" data-hk data-ic="group" id="aiBtn"><span class="lb">AI 분류</span></button>
+    <span class="sep"></span>
+    <button class="btn" data-hk data-ic="dice" id="sampleBtn" title="주제에 맞는 메모 뽑기"><span class="lb">뽑기</span></button>
+    <button class="btn" data-hk data-ic="frame" id="zoneAddBtn" title="영역 추가"><span class="lb">영역</span></button>
+    <button class="btn" data-hk data-ic="image" id="iconBtn" title="AI가 메모에 어울리는 그림 넣기"><span class="lb">AI 그림</span></button>
+    <button class="btn" data-hk data-ic="scatter" id="scatterBtn" title="영역을 풀고 흩어놓기"><span class="lb">흩기</span></button>
+    <button class="btn" data-hk data-ic="puff" id="puffBtn" title="그림을 도톰하게 부풀리기"><span class="lb">부풀리기</span></button>
   </div>
-</div>
+</div></div>
 <div id="dock">
   <div id="inrow">
-    <input id="txt" maxlength="60" placeholder="M365 Copilot을 이렇게 쓰고 싶어요…" autocomplete="off">
-    <button class="btn pri" data-hk id="postBtn">📌 붙이기</button>
-    <button class="btn" data-hk id="micBtn">🎤<span class="lb"> 말하기</span></button>
-    <button class="btn" data-hk id="snapBtn">📷<span class="lb"> 포스트잇 찍기</span></button>
-    <button class="btn" data-hk id="closeDock">✕<span class="lb"> 닫기</span></button>
+    <input id="txt" maxlength="60" placeholder="메모 내용을 적어 주세요" autocomplete="off">
+    <button class="btn pri" data-hk id="postBtn">붙이기</button>
+    <button class="btn" data-hk id="micBtn">말로 쓰기</button>
+    <button class="btn" data-hk id="snapBtn">실물 메모 찍기</button>
+    <button class="btn" data-hk id="closeDock">닫기</button>
   </div>
   <div id="styleRow"><span>모양</span>
-    <button class="on" data-hk data-d="-1">🎲 랜덤</button><button data-hk data-d="0">🟨 포스트잇</button><button data-hk data-d="1">📎 테이프</button>
-    <button data-hk data-d="2">💬 말풍선</button><button data-hk data-d="3">📓 줄노트</button><button data-hk data-d="4">🏷 꼬리표</button><button data-hk data-d="5">🎫 티켓</button></div>
+    <button class="on" data-hk data-d="-1">랜덤</button><button data-hk data-d="0">포스트잇</button><button data-hk data-d="1">테이프</button>
+    <button data-hk data-d="2">말풍선</button><button data-hk data-d="3">줄노트</button><button data-hk data-d="4">꼬리표</button><button data-hk data-d="5">티켓</button></div>
   <div id="pad"></div>
 </div>
 
 <div class="cur" id="c0"></div><div class="cur" id="c1"></div><div class="cur" id="c2"></div><div class="cur" id="c3"></div>
 <div id="guide"><span id="gnum"></span><small>포스트잇을 네모 안에 보여주세요</small></div>
-<div id="zoneBar"><button data-hk data-z="rename">✏️ 이름</button><button data-hk data-z="color">🎨 색</button><button data-hk data-z="del" class="del">🗑 영역 삭제</button><button data-hk data-z="close">✕</button></div>
-<div class="modal" id="mName"><div class="box" style="width:min(420px,94vw)"><h2>✏️ 영역 이름</h2><input id="nameIn" maxlength="16" autocomplete="off">
+<div id="zoneBar"><button data-hk data-z="rename">이름</button><button data-hk data-z="color">색</button><button data-hk data-z="del" class="del">영역 삭제</button><button data-hk data-z="close">✕</button></div>
+<div class="modal" id="mName"><div class="box" style="width:min(420px,94vw)"><h2>영역 이름</h2><input id="nameIn" maxlength="16" autocomplete="off">
   <div class="row"><button class="btn" id="nameCancel">취소</button><button class="btn pri" id="nameOk">저장</button></div></div></div>
 <div class="modal" id="mDraft"><div class="box">
-  <h2>🪄 AI 초안 — Claude Opus가 포스트잇을 써 줘요</h2>
+  <h2>AI 메모 생성 <small>Claude Opus가 주제에 맞는 메모를 써 줘요</small></h2>
   <textarea id="draftTxt" style="height:90px" placeholder="예) 보험 영업 지원팀이 M365 Copilot으로 시간을 아낄 수 있는 일&#10;예) 신입사원 온보딩에 쓸 만한 Copilot 활용법"></textarea>
-  <div class="row" style="justify-content:flex-start;align-items:center"><span style="font-size:14px;color:#d9c7b8">개수</span><select id="draftN"><option>5</option><option selected>8</option><option>12</option></select><button class="btn pri" id="draftGo">🪄 초안 만들기</button></div>
+  <div class="row" style="justify-content:flex-start;align-items:center"><span style="font-size:13px">개수</span><select id="draftN"><option>5</option><option selected>8</option><option>12</option></select><button class="btn pri" id="draftGo">메모 만들기</button></div>
   <p id="draftStat"></p><div id="draftList" class="slist"></div>
-  <div class="row"><button class="btn" id="draftClose">닫기</button><button class="btn pri" id="draftAdd" disabled>📌 체크한 것 붙이기</button></div>
+  <div class="row"><button class="btn" id="draftClose">닫기</button><button class="btn pri" id="draftAdd" disabled>체크한 것 붙이기</button></div>
 </div></div>
-<div class="modal" id="mCollab"><div class="box" style="width:min(480px,94vw)"><h2>👥 같이 분류할까요?</h2><p id="collabSay"></p>
+<div class="modal" id="mCollab"><div class="box" style="width:min(480px,94vw)"><h2>같이 분류할까요?</h2><p id="collabSay"></p>
   <p>모두에게 제안하면 각자 화면에 승인 창이 뜨고, 승인한 사람만 같은 분류로 바뀌어요.</p>
-  <div class="row"><button class="btn" data-hk id="collabMe">나만 적용</button><button class="btn pri" data-hk id="collabAll">👥 모두에게 제안</button></div></div></div>
-<div class="modal" id="mFollow"><div class="box" style="width:min(520px,94vw)"><h2>👥 함께 보는 분이 카테고리 분류를 제안했어요</h2>
+  <div class="row"><button class="btn" data-hk id="collabMe">나만 적용</button><button class="btn pri" data-hk id="collabAll">모두에게 제안</button></div></div></div>
+<div class="modal" id="mFollow"><div class="box" style="width:min(520px,94vw)"><h2>함께 보는 분이 분류를 제안했어요</h2>
   <p>아래 주제로 같이 정리할까요? 승인하면 내 화면도 같은 분류로 바뀌어요.</p><div id="followList"></div>
-  <div class="row"><button class="btn" data-hk id="followNo">내 배치 유지</button><button class="btn pri" data-hk id="followYes">✅ 같이 적용</button></div></div></div>
+  <div class="row"><button class="btn" data-hk id="followNo">내 배치 유지</button><button class="btn pri" data-hk id="followYes">같이 적용</button></div></div></div>
 <div id="drawPanel">
   <div class="dr"><input id="drawTopic" maxlength="40" autocomplete="off" placeholder="주제나 요청 (예: 보험 영업, 회의 줄이기) · 비우면 아무거나"><button class="btn" data-hk id="drawClose">✕</button></div>
-  <div class="dr"><select id="drawZone"></select><button class="btn" data-hk id="drawNew">▦ 이 주제로 새 영역</button></div>
-  <div class="dr"><button class="btn pri" data-hk id="drawOne">🎲 한 장 뽑기</button><button class="btn" data-hk id="drawAuto">▶ 1.5초마다</button></div>
+  <div class="dr"><select id="drawZone"></select><button class="btn" data-hk id="drawNew">이 주제로 새 영역</button></div>
+  <div class="dr"><button class="btn pri" data-hk id="drawOne">한 장 뽑기</button><button class="btn" data-hk id="drawAuto">▶ 1.5초마다</button></div>
   <p id="drawStat"></p>
 </div>
 <div class="modal" id="mIcon"><div class="box">
-  <h2>🖼 그림(아이콘) 고르기</h2>
-  <div class="row" style="justify-content:flex-start"><button class="btn pri aionly" id="iconAi">🤖 AI가 골라주기</button><button class="btn" id="iconAuto">↺ 키워드 자동</button><button class="btn" id="iconClose">닫기</button></div>
+  <h2>그림 고르기</h2>
+  <div class="row" style="justify-content:flex-start"><button class="btn pri aionly" id="iconAi">AI가 골라주기</button><button class="btn" id="iconAuto">키워드 자동</button><button class="btn" id="iconClose">닫기</button></div>
   <p id="iconStat"></p><div id="iconGrid"></div>
 </div></div>
 <div class="modal" id="mFb"><div class="box">
-  <h2>💬 피드백 메모 <small id="fbCount"></small></h2>
+  <h2>피드백 메모 <small id="fbCount"></small></h2>
   <p id="fbSay"></p>
   <div class="row" style="flex-wrap:nowrap"><input id="fbIn" maxlength="300" autocomplete="off" placeholder="예) 포스트잇 글씨가 너무 작아요"><button class="btn pri" id="fbAdd">추가</button></div>
   <div id="fbList"></div>
-  <div class="row"><button class="btn" id="fbCopy">📋 복사</button><button class="btn" id="fbClose">닫기</button></div>
+  <div class="row"><button class="btn" id="fbCopy">복사</button><button class="btn" id="fbClose">닫기</button></div>
 </div></div>
 <div id="cardBar">
-  <div class="ph"><b id="pTitle"></b><button data-hk data-op="del" class="del" title="삭제">🗑 삭제</button><button data-hk data-op="close" title="닫기">✕</button></div>
-  <div class="pr"><button data-hk data-op="edit">✏️ 글 수정</button><button data-hk data-op="icon">🖼 그림</button><button data-hk data-op="like">💖</button></div>
+  <div class="ph"><b id="pTitle"></b><button data-hk data-op="del" class="del" title="삭제">삭제</button><button data-hk data-op="close" title="닫기">✕</button></div>
+  <div class="pr"><button data-hk data-op="edit">글 수정</button><button data-hk data-op="icon">그림</button><button data-hk data-op="like">공감 +1</button></div>
   <div class="pl">회전 <span id="pRotV"></span></div>
   <div class="pr"><button data-hk data-op="rotL" title="왼쪽으로 15°">↺</button><input type="range" id="pRot" min="-180" max="180" step="1"><button data-hk data-op="rotR" title="오른쪽으로 15°">↻</button></div>
   <div class="pl">크기 <span id="pSizeV"></span></div>
   <div class="pr"><button data-hk data-op="small" title="작게">－</button><input type="range" id="pSize" min="40" max="300" step="1"><button data-hk data-op="big" title="크게">＋</button></div>
   <div class="pl pos">위치</div>
-  <div class="pr pos"><button data-hk data-n="l">←</button><button data-hk data-n="u">↑</button><button data-hk data-n="d">↓</button><button data-hk data-n="r">→</button><button data-hk data-op="front" title="맨 앞으로">⬆ 앞으로</button></div>
+  <div class="pr pos"><button data-hk data-n="l">←</button><button data-hk data-n="u">↑</button><button data-hk data-n="d">↓</button><button data-hk data-n="r">→</button><button data-hk data-op="front" title="맨 앞으로">맨 앞으로</button></div>
   <div class="pl">색</div><div class="pr" id="pColors"></div>
   <div class="pl">모양</div><div class="pr" id="pDesigns"></div>
 </div>
@@ -407,40 +400,53 @@
 </div></div>
 
 <div class="modal" id="mPlan"><div class="box">
-  <h2>✨ AI 분류 — 어떻게 묶을까요?</h2>
+  <h2>AI 분류 <small>어떻게 묶을까요?</small></h2>
   <p id="planMode"></p>
   <input id="hint" maxlength="60" placeholder="힌트 (선택): 예) 앱별로 / 3개 주제로 / 업무 단계별로 / '회의', '보고' 중심으로" autocomplete="off">
   <div id="hintChips"><button data-hk data-h="주제별로">주제별</button><button data-hk data-h="앱별로">앱별</button><button data-hk data-h="업무 단계별로">업무 단계별</button><button data-hk data-h="3개 주제로">3개로</button><button data-hk data-h="5개 주제로">5개로</button>
-    <button class="btn" data-hk id="planPropose">🔄 다시 제안</button></div>
+    <button class="btn" data-hk id="planPropose">다시 제안</button></div>
   <p id="planSay"></p>
   <div id="planList"></div>
-  <div class="row"><button class="btn" id="planClose">닫기</button><button class="btn" data-hk id="planCopilot">🤖 Copilot에게 맡기기</button><button class="btn pri" data-hk id="planGo">📌 이대로 배치</button><button class="btn pri" data-hk id="planAuto">⚡ 알아서 분류</button></div>
+  <div class="row"><button class="btn" id="planClose">닫기</button><button class="btn pri" data-hk id="planGo">이대로 배치</button><button class="btn pri" data-hk id="planAuto">알아서 분류</button></div>
 </div></div>
 <div class="modal" id="mScan"><div class="box">
-  <h2>📷 사진에서 아이디어 가져오기</h2>
+  <h2>사진에서 메모 가져오기</h2>
   <p>포스트잇이나 메모를 찍으면 글자를 읽어서 여러 장을 한 번에 붙여요. 사진은 이 기기 안에서만 처리돼요.</p>
-  <div class="row" style="justify-content:flex-start"><button class="btn pri" id="scanCam">📸 카메라로 찍기 (3초)</button><button class="btn" id="scanFile">🖼 사진 고르기·촬영</button><input id="scanIn" type="file" accept="image/*" hidden></div>
+  <div class="row" style="justify-content:flex-start"><button class="btn pri" id="scanCam">카메라로 찍기 (3초)</button><button class="btn" id="scanFile">사진 고르기·촬영</button><input id="scanIn" type="file" accept="image/*" hidden></div>
   <canvas id="scanPrev" style="display:none"></canvas>
   <p id="scanStat"></p>
   <div id="scanList"></div>
-  <div class="row"><button class="btn" id="scanPhoto" disabled>🖼 사진 그대로 1장</button><button class="btn pri" id="scanAdd" disabled>📌 체크한 것 모두 붙이기</button></div>
-  <details><summary>✍️ 손글씨·복잡한 사진, 또는 목록을 한 번에 붙이려면</summary>
-    <p>손글씨는 Copilot에 사진을 올려 읽게 하는 편이 훨씬 정확해요. 받은 목록을 아래에 붙여 넣으면 한 줄이 한 장이 돼요.</p>
+  <div class="row"><button class="btn" id="scanPhoto" disabled>사진 그대로 1장</button><button class="btn pri" id="scanAdd" disabled>체크한 것 모두 붙이기</button></div>
+  <details><summary>목록을 한 번에 붙이기</summary>
+    <p>목록을 아래에 붙여 넣으면 한 줄이 메모 한 장이 돼요.</p>
     <textarea id="bulkTxt" style="height:110px" placeholder="한 줄에 하나씩&#10;회의록 요약&#10;메일 초안 쓰기"></textarea>
-    <div class="row"><button class="btn" id="bulkCopy">📋 Copilot용 요청 문구 복사</button><button class="btn pri" id="bulkAdd">📌 줄마다 한 장씩 붙이기</button></div></details>
+    <div class="row"><button class="btn" id="bulkCopy" hidden>복사</button><button class="btn pri" id="bulkAdd">줄마다 한 장씩 붙이기</button></div></details>
   <div class="row"><button class="btn" id="scanClose">닫기</button></div>
 </div></div>
-<div id="start"><div>
-  <div style="font-size:64px">💡✋</div>
-  <h2>Copilot 아이디어 월</h2>
-  <p>“M365 Copilot을 이렇게 쓰고 싶다”를 붙여 주세요.<br>
-     ＋ 포스트잇 추가를 누르면 노트북과 같은 두벌식 키보드가 떠요 (Shift로 ㄲ·ㄸ·ㅃ·ㅆ·ㅉ·ㅒ·ㅖ).<br>
-     ✋ 키 위에 손을 0.8초 올려 두거나 엄지-검지를 붙이면(핀치) 눌려요. 카드는 핀치로 잡아 옮겨요.<br>
-     ✨ AI 정리는 후보 주제를 먼저 보여 주고, 고친 뒤 배치해요 · 📷 사진을 찍으면 글자를 읽어 여러 장을 한 번에 붙여요.<br>
-     🙌 양손을 넓게 벌렸다가 가운데로 모으면 주제 영역이 생기고 포스트잇이 그 안에 정리돼요. 다시 벌리면 흩어져요.<br>
-     🫶 두 손 하트 = 공감 +1 · 포스트잇을 누르면 점과 속성 패널이 생겨요 (점: 모서리 = 크기, ↻ = 회전) · 두 번 누르면 글 수정 · 영역은 이름을 눌러 수정, 오른쪽·아래 손잡이로 늘리기 · 📷 실물 포스트잇도 찍어서 붙일 수 있어요.</p>
-  <button class="btn pri" id="startBtn">카메라 켜고 시작</button>
-  <button class="btn" id="noCamBtn">카메라 없이 (마우스·터치)</button>
+<div class="modal" id="mHist"><div class="box" style="width:min(520px,94vw)">
+  <h2>작업 이력</h2>
+  <p>작업할 때마다 자동으로 기록돼요. 원하는 시점을 누르면 보드가 그때 상태로 돌아가요. 되돌리기(Ctrl+Z)는 한 단계씩 이동해요.</p>
+  <div id="histList"></div>
+  <div class="row"><button class="btn" id="histReset" style="margin-right:auto;color:var(--danger)">처음 예시로 초기화</button><button class="btn" id="histClose">닫기</button></div>
+</div></div>
+<div class="modal" id="mGuide"><div class="box" style="width:min(460px,94vw)">
+  <h2>손 제스처 사용법</h2>
+  <ul class="glist">
+    <li><b>누르기</b> 버튼 위에 손을 0.8초 두거나, 엄지와 검지를 붙이기</li>
+    <li><b>옮기기</b> 메모를 집은 채로 끌기</li>
+    <li><b>보드 이동·확대</b> 빈 곳을 한 손으로 집어 끌기, 두 손으로 집어 벌리기</li>
+    <li><b>AI 분류</b> 양손을 넓게 벌렸다가 가운데로 모으기</li>
+    <li><b>공감</b> 두 손으로 하트 만들기</li>
+  </ul>
+  <div class="row"><button class="btn pri" data-hk id="guideClose">시작하기</button></div>
+</div></div>
+<div id="start"><div class="sbox">
+  <div class="shead"><span class="logo"></span><div><h2>아이디어 월</h2><p>손 제스처와 AI로 모으고 정리하는 포스트잇 보드</p></div></div>
+  <div class="slabel">보드 이름</div>
+  <input id="bName" maxlength="30" autocomplete="off" placeholder="예) Copilot 커넥트 데이 아이디어">
+  <div class="slabel">보드 유형</div><div id="bTypes" class="opts"></div>
+  <div class="slabel">디자인 톤</div><div id="bTones" class="opts"></div>
+  <div class="sgo"><button class="btn pri" id="startBtn">카메라 켜고 시작</button><button class="btn" id="noCamBtn">카메라 없이 시작 (마우스·터치)</button><button class="btn pri" id="setupOk">적용</button><button class="btn" id="setupCancel">취소</button></div>
   <div id="startMsg"></div>
 </div></div>
 <script src="./app.bundle.js"></script>
