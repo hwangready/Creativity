@@ -126,7 +126,6 @@
   .btn:disabled{opacity:.45}
   .badge{font-size:12px;font-weight:700;background:rgba(125,211,252,.18);border:1px solid rgba(125,211,252,.5);color:#cfefff;border-radius:999px;padding:4px 10px;white-space:nowrap}
   .aionly{display:none} body.ai .aionly{display:inline-block}
-  #draftBtn{display:none} body.ai #draftBtn{display:inline-block}
   #zoneBar{position:fixed;z-index:60;display:none;gap:4px;padding:6px;border-radius:14px;background:rgba(24,19,16,.96);border:1px solid rgba(255,255,255,.25);box-shadow:0 10px 30px rgba(0,0,0,.5)}
   #zoneBar.on{display:flex}
   #zoneBar button{font:inherit;font-size:15px;font-weight:700;height:44px;padding:0 12px;border:0;border-radius:10px;background:#3a302a;color:#fff;white-space:nowrap}
@@ -171,6 +170,12 @@
   #iconGrid{max-height:46vh;overflow:auto} .ih{font-size:13px;font-weight:800;color:#d9c7b8;margin:10px 0 4px}
   .ig{display:flex;flex-wrap:wrap;gap:6px} .ig button{font-size:26px;width:48px;height:48px;border:0;border-radius:10px;background:#3a302a}
   .ig button.hov,.ig button:hover{background:#ff7a1a}
+  /* 피드백 메모 */
+  #fbBtn{position:relative;background:#2b4a3a;border-color:#4ade80;white-space:nowrap} #fbBtn[data-n]:not([data-n=""])::after{content:attr(data-n);position:absolute;right:-6px;top:-6px;min-width:20px;height:20px;border-radius:10px;background:#ff7a1a;color:#fff;font-size:12px;font-weight:800;line-height:20px;text-align:center}
+  #fbIn{flex:1;min-width:0;font:inherit;font-size:16px;border:0;border-radius:10px;padding:11px 12px;color:#1f1a17;background:#fffdf6;-webkit-user-select:text;user-select:text}
+  #fbList{display:flex;flex-direction:column;gap:6px;max-height:38vh;overflow:auto} #fbCount{font-size:13px;color:#d9c7b8;font-weight:600}
+  .fbrow{display:flex;gap:8px;align-items:center;background:#2a221d;border-radius:10px;padding:8px 10px} .fbrow span{flex:1;font-size:14px;line-height:1.4;word-break:break-all;-webkit-user-select:text;user-select:text}
+  .fbrow small{color:#a8978a;font-size:11px;white-space:nowrap} .fbrow button{border:0;background:#3a302a;color:#fff;border-radius:8px;width:30px;height:30px;flex:none}
   /* 포스트잇 도구 막대 */
   /* 속성 패널: 고른 메모의 회전·크기·위치·색·모양 */
   #cardBar{position:fixed;z-index:60;right:10px;top:72px;width:236px;max-height:calc(100% - 84px);overflow:auto;display:none;flex-direction:column;gap:6px;padding:10px;border-radius:14px;background:rgba(24,19,16,.96);border:1px solid rgba(255,255,255,.25);box-shadow:0 10px 30px rgba(0,0,0,.5)}
@@ -254,7 +259,7 @@
     #inrow .btn{font-size:13px;padding:8px 9px}
     #inrow{flex-wrap:wrap} #txt{flex:1 1 100%;font-size:17px;padding:8px 12px}
     .lb{display:none}
-    #top{gap:6px;padding-left:10px;padding-right:10px} #top h1{font-size:16px}
+    #top{gap:6px;padding-left:10px;padding-right:10px} #top h1{font-size:16px;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
     #camStat{font-size:10px} #camStat span{padding:2px 6px} #engBtn{font-size:10px;padding:2px 6px}
     .k{font-size:17px;border-radius:8px} #pad{gap:3px}
     /* 좁은 화면: 보드를 화면 전체 폭으로 쓰고(카메라 창은 위에 작게 겹침), 아래 버튼은 옆으로 미는 한 줄 */
@@ -296,6 +301,7 @@
   <h1>💡 Copilot 아이디어 월</h1>
   <span class="cnt" id="cnt"></span><span class="badge aionly" id="aiBadge">🤖 Claude Opus 연결</span><span class="badge" id="peerBadge" style="display:none"></span>
   <span class="sp"></span>
+  <button class="btn" data-hk id="fbBtn">💬 피드백</button>
   <button class="btn" data-hk id="toCopilot">🤖<span class="lb"> Copilot에 보내기</span></button>
   <button class="btn" data-hk id="fromCopilot">📥<span class="lb"> 정리 결과 붙이기</span></button>
   <button class="btn" id="csvBtn">💾<span class="lb"> CSV</span></button>
@@ -311,8 +317,8 @@
   <button class="btn pri big" data-hk id="addBtn">＋ 포스트잇 추가</button>
   <button class="btn big" data-hk id="snapBtn2">📷<span class="lb"> 찍어서 추가</span></button>
   <div id="tools">
-    <button class="btn" data-hk id="draftBtn">🪄<span class="lb"> AI 초안</span></button>
-    <button class="btn pri" data-hk id="aiBtn">✨<span class="lb"> AI 정리</span></button>
+    <button class="btn pri" data-hk id="draftBtn">🪄 AI 메모 생성</button>
+    <button class="btn pri" data-hk id="aiBtn">✨ AI 분류</button>
     <button class="btn" data-hk id="scatterBtn">🌬<span class="lb"> 흩어놓기</span></button>
     <button class="btn" data-hk id="puffBtn">🍿<span class="lb"> 부풀리기</span></button>
     <button class="btn" data-hk id="sampleBtn">🎲<span class="lb"> 메모 뽑기</span></button>
@@ -364,6 +370,13 @@
   <div class="row" style="justify-content:flex-start"><button class="btn pri aionly" id="iconAi">🤖 AI가 골라주기</button><button class="btn" id="iconAuto">↺ 키워드 자동</button><button class="btn" id="iconClose">닫기</button></div>
   <p id="iconStat"></p><div id="iconGrid"></div>
 </div></div>
+<div class="modal" id="mFb"><div class="box">
+  <h2>💬 피드백 메모 <small id="fbCount"></small></h2>
+  <p id="fbSay"></p>
+  <div class="row" style="flex-wrap:nowrap"><input id="fbIn" maxlength="300" autocomplete="off" placeholder="예) 포스트잇 글씨가 너무 작아요"><button class="btn pri" id="fbAdd">추가</button></div>
+  <div id="fbList"></div>
+  <div class="row"><button class="btn" id="fbCopy">📋 복사</button><button class="btn" id="fbClose">닫기</button></div>
+</div></div>
 <div id="cardBar">
   <div class="ph"><b id="pTitle"></b><button data-hk data-op="del" class="del" title="삭제">🗑 삭제</button><button data-hk data-op="close" title="닫기">✕</button></div>
   <div class="pr"><button data-hk data-op="edit">✏️ 글 수정</button><button data-hk data-op="icon">🖼 그림</button><button data-hk data-op="like">💖</button></div>
@@ -394,7 +407,7 @@
 </div></div>
 
 <div class="modal" id="mPlan"><div class="box">
-  <h2>✨ AI 정리 — 어떻게 묶을까요?</h2>
+  <h2>✨ AI 분류 — 어떻게 묶을까요?</h2>
   <p id="planMode"></p>
   <input id="hint" maxlength="60" placeholder="힌트 (선택): 예) 앱별로 / 3개 주제로 / 업무 단계별로 / '회의', '보고' 중심으로" autocomplete="off">
   <div id="hintChips"><button data-hk data-h="주제별로">주제별</button><button data-hk data-h="앱별로">앱별</button><button data-hk data-h="업무 단계별로">업무 단계별</button><button data-hk data-h="3개 주제로">3개로</button><button data-hk data-h="5개 주제로">5개로</button>
