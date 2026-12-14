@@ -163,6 +163,7 @@
   /* 도구 막대의 도구 칸(그림 위, 이름 아래) */
   .tool{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;flex:none;min-width:54px;height:52px;padding:4px 8px;border:0;border-radius:12px;background:transparent;font-size:11px;font-weight:600;color:var(--ink);white-space:nowrap}
   .tool:hover{background:var(--soft)} .tool svg{width:22px;height:22px}
+  .tool.add{background:var(--accent);color:var(--accent-ink);font-weight:700;padding:4px 12px} .tool.add:hover{background:var(--accent);filter:brightness(1.07)}
   .tool.ai{color:var(--accent)} .tool.ai:hover{background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
   .stk{width:24px;height:24px;border-radius:2px 2px 7px 2px;background:#ffd84d;box-shadow:0 2px 3px rgba(0,0,0,.25);transform:rotate(-6deg);transition:transform .15s} #addBtn:hover .stk{transform:rotate(-6deg) translateY(-3px)}
   .pop{position:fixed;left:50%;bottom:calc(var(--barh,96px) + 4px);transform:translateX(-50%);z-index:58;display:none;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:var(--shadow);max-width:94vw}
@@ -185,7 +186,11 @@
   .editing{z-index:25;outline:2px solid var(--accent);outline-offset:4px} .editing [contenteditable]{-webkit-user-select:text;user-select:text;cursor:text;outline:none}
   #cardBar:not([data-k="note"]) .pnote,#cardBar:not([data-k="table"]) .ptable,#cardBar[data-k="sticker"] .pedit{display:none}
   .card .re{position:absolute;left:4px;top:100%;margin-top:3px;display:flex;gap:3px;flex-wrap:wrap} .card .re span{font-size:11px;font-weight:700;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:1px 6px;white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,.08)}
-  #sel .tg{display:none;left:100%;top:100%;margin:10px 0 0 10px;width:22px;height:22px;border-radius:50%;background:var(--accent);border-color:#fff;color:#fff;font-size:14px;font-weight:800;line-height:18px;text-align:center;cursor:nwse-resize} #sel.tbl .tg{display:block} #sel.tbl .se{display:none}
+  #sel .tg{display:none;left:100%;top:100%;margin:10px 0 0 10px;width:22px;height:22px;border-radius:50%;background:var(--accent);border-color:#fff;color:#fff;font-size:14px;font-weight:800;line-height:18px;text-align:center;cursor:nwse-resize} #sel.tbl .se{width:22px;height:22px;margin:-11px;border-radius:50%;background:var(--accent);border-color:#fff}
+  #sel.tbl .se::after{content:"＋";position:absolute;inset:0;color:#fff;font-size:13px;font-weight:800;line-height:17px;text-align:center}
+  #sel u{display:none;position:absolute;width:26px;height:26px;margin:-13px;border-radius:50%;background:var(--panel);border:1.5px solid var(--accent);color:var(--accent);font-size:16px;font-weight:800;line-height:22px;text-align:center;text-decoration:none;pointer-events:auto;cursor:pointer;box-shadow:var(--shadow)}
+  #sel u::before{content:"";position:absolute;inset:-10px} #sel u:hover,#sel u.hov{background:var(--accent);color:var(--accent-ink)}
+  #sel.note u{display:block} #sel .pl{left:-30px;top:50%} #sel .pr2{left:calc(100% + 30px);top:50%} #sel .pt{left:50%;top:-30px}
   .k-comment{z-index:18} .cpin{width:34px;height:34px;border-radius:50% 50% 50% 4px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-size:13px;font-weight:800;border:2px solid #fff;box-shadow:0 4px 10px rgba(24,22,18,.3)}
   #cmtPop{position:fixed;z-index:62;display:none;flex-direction:column;gap:8px;width:min(300px,92vw);padding:10px;border-radius:14px;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow)}
   #cmtPop.on{display:flex} #cmtPop .ph{display:flex;align-items:center;gap:4px;font-size:13px} #cmtPop .ph b{flex:1} #cmtPop .ph button{border:0;background:transparent;border-radius:8px;height:28px;padding:0 8px;font-size:12px;font-weight:600;color:var(--muted)} #cmtPop .ph button:hover{background:var(--soft)}
@@ -331,7 +336,7 @@
     <button class="btn" data-ic="download" id="csvBtn" title="CSV로 내보내기"><span class="lb">내보내기</span></button>
   </div>
 </div>
-<div hidden><button id="toCopilot"></button><button id="fromCopilot"></button><button id="planCopilot"></button><button id="resetBtn"></button></div>
+<div hidden><button id="toCopilot"></button><button id="fromCopilot"></button><button id="planCopilot"></button><button id="resetBtn"></button><button id="puffBtn"><span class="lb"></span></button></div>
 
 <div id="view"><div id="wall"></div>
   <canvas id="mini" title="미니맵: 눌러서 이동"></canvas>
@@ -340,7 +345,7 @@
 <canvas id="puff"></canvas>
 
 <div id="addBar"><div id="barPill">
-  <button class="tool" data-hk id="addBtn" title="메모 추가"><i class="stk"></i><span>메모</span></button>
+  <button class="tool add" data-hk id="addBtn" title="메모 추가"><i class="stk"></i><span>＋ 메모 추가</span></button>
   <button class="tool" data-hk data-ic="shape" data-pop="shapePop" id="shapeBtn" title="도형"><span>도형</span></button>
   <button class="tool" data-hk data-ic="text" id="textBtn" title="글 상자"><span>글</span></button>
   <button class="tool" data-hk data-ic="table" id="tableBtn" title="표 넣기"><span>표</span></button>
@@ -365,7 +370,6 @@
   <button class="btn ghost" data-hk data-ic="dice" id="sampleBtn"><span class="lb">주제에 맞는 메모 뽑기</span></button>
   <button class="btn ghost" data-hk data-ic="image" id="iconBtn"><span class="lb">AI가 메모에 그림 넣기</span></button>
   <button class="btn ghost" data-hk data-ic="scatter" id="scatterBtn"><span class="lb">영역 풀고 흩어놓기</span></button>
-  <button class="btn ghost" data-hk data-ic="puff" id="puffBtn"><span class="lb">부풀리기</span></button>
   <p class="keys">Ctrl+D 복제 · Ctrl+C / Ctrl+V 복사·붙여넣기<br>Ctrl+Z 되돌리기 · Delete 삭제 · 두 번 누르면 글 수정</p>
 </div>
 <div id="dock">
